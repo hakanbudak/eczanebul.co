@@ -26,7 +26,7 @@ interface PharmacyListProps {
 export default function PharmacyList({ pharmacies, isLoading, activePharmacy, onSelect, onRequestLocation, districtRequired, districtName, citySlug, districtSlug, onDistrictPick, footer }: PharmacyListProps) {
     if (isLoading) {
         return (
-            <div className="flex flex-col gap-3 p-1">
+            <div className="grid grid-cols-[repeat(auto-fill,minmax(270px,1fr))] gap-3 p-1">
                 {Array.from({ length: 6 }).map((_, i) => (
                     <div key={i} className="bg-dark-800 border border-dark-700/50 rounded-xl p-4">
                         <div className="flex items-start gap-3 mb-3">
@@ -121,15 +121,15 @@ export default function PharmacyList({ pharmacies, isLoading, activePharmacy, on
         <div>
             <div className="sticky top-0 z-10 flex items-end justify-between gap-3 px-1 pt-1 pb-3 mb-1 bg-dark-900">
                 <div className="min-w-0 flex flex-col gap-1">
-                    <h2 className="m-0 text-[19px] leading-tight font-extrabold tracking-tight text-[#E7EDF7]">
+                    <h2 className="m-0 text-[17px] leading-tight font-extrabold tracking-tight text-[#E7EDF7]">
                         {districtName ? `${locative(districtName)} ${pharmacies.length} nöbetçi eczane` : `${pharmacies.length} nöbetçi eczane`}
                     </h2>
-                    {sortedByDistance && <p className="m-0 text-[13px] text-[#8B9AB3]">Yakından uzağa sıralı</p>}
+                    {sortedByDistance && <p className="m-0 text-xs text-[#8B9AB3]">Yakından uzağa sıralı</p>}
                 </div>
                 <button
                     onClick={handleShareList}
                     aria-label="Listeyi paylaş"
-                    className="shrink-0 h-10 px-3 rounded-xl bg-[#13213A] border border-[#22304A] hover:border-[#2E3E5E] text-[#C9D5E8] text-[13px] font-bold flex items-center gap-[7px] active:scale-95 transition-all"
+                    className="shrink-0 h-9 px-3 rounded-xl bg-[#13213A] border border-[#22304A] hover:border-[#2E3E5E] text-[#C9D5E8] text-[13px] font-bold flex items-center gap-[7px] active:scale-95 transition-all"
                 >
                     <svg className="w-4 h-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24" aria-hidden>
                         <path d="M12 3v12" /><path d="M7 8l5-5 5 5" /><path d="M5 13v6a2 2 0 002 2h10a2 2 0 002-2v-6" />
@@ -137,7 +137,7 @@ export default function PharmacyList({ pharmacies, isLoading, activePharmacy, on
                     <span className="hidden sm:inline">Listeyi paylaş</span>
                 </button>
             </div>
-            <div className="flex flex-col gap-2.5 p-1">
+            <div className="grid grid-cols-[repeat(auto-fill,minmax(270px,1fr))] gap-3 p-1">
                 {pharmacies.map((pharmacy, index) => (
                     <PharmacyCard
                         key={`${pharmacy.name}__${pharmacy.address}`}
