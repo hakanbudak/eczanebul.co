@@ -26,7 +26,7 @@ interface PharmacyListProps {
 export default function PharmacyList({ pharmacies, isLoading, activePharmacy, onSelect, onRequestLocation, districtRequired, districtName, citySlug, districtSlug, onDistrictPick, footer }: PharmacyListProps) {
     if (isLoading) {
         return (
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 p-1">
+            <div className="flex flex-col gap-2.5 p-1">
                 {Array.from({ length: 6 }).map((_, i) => (
                     <div key={i} className="bg-dark-800 border border-dark-700/50 rounded-xl p-4">
                         <div className="flex items-start gap-3 mb-3">
@@ -130,7 +130,7 @@ export default function PharmacyList({ pharmacies, isLoading, activePharmacy, on
                     Listeyi Paylaş
                 </button>
             </div>
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 p-1">
+            <div className="flex flex-col gap-2.5 p-1">
                 {pharmacies.map((pharmacy, index) => (
                     <PharmacyCard
                         key={`${pharmacy.name}__${pharmacy.address}`}
