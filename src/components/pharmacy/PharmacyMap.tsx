@@ -2,6 +2,7 @@
 
 import { useRef, useEffect, useCallback, useImperativeHandle, forwardRef } from "react";
 import L from "leaflet";
+import { CITY_CENTERS } from "@/data/cityCenters";
 import "leaflet/dist/leaflet.css";
 import type { Pharmacy, Coordinates } from "@/types/pharmacy";
 
@@ -19,6 +20,8 @@ export interface PharmacyMapRef {
     focusOnUserLocation: (coords: Coordinates) => void;
     triggerResize: () => void;
     zoomToPharmacies: () => void;
+    /** show a whole city (a big city before a district is picked) */
+    focusOnCity: (citySlug: string) => void;
 }
 
 function getMarkerKey(pharmacy: Pharmacy): string {
@@ -122,6 +125,13 @@ const PharmacyMap = forwardRef<PharmacyMapRef, PharmacyMapProps>(function Pharma
     const markerMapRef = useRef(new Map<string, L.Marker>());
     const lastUserLocationTimeRef = useRef(0);
 
+    const declutterRef = useRef<() => void>(() => {});
+    const mapCenterOffsetRef = useRef(mapCenterOffset);
+    useEffect(() => {
+        mapCenterOffsetRef.current = mapCenterOffset;
+    }, [mapCenterOffset]);
+
+
     const initMap = useCallback(() => {
         if (!mapContainer.current || mapRef.current) return;
 
@@ -137,6 +147,7 @@ const PharmacyMap = forwardRef<PharmacyMapRef, PharmacyMapProps>(function Pharma
         L.control.zoom({ position: "bottomright" }).addTo(map);
         L.control.attribution({ position: "bottomleft" }).addAttribution('© <a href="https://openstreetmap.org">OSM</a>').addTo(map);
         markersGroupRef.current = L.layerGroup().addTo(map);
+        map.on("zoomend moveend", () => declutterRef.current());
         mapRef.current = map;
     }, []);
 
@@ -150,11 +161,33 @@ const PharmacyMap = forwardRef<PharmacyMapRef, PharmacyMapProps>(function Pharma
         if (points.length > 0) {
             map.fitBounds(L.latLngBounds(points), {
                 paddingTopLeft: [40, 40],
-                paddingBottomRight: [20, 20],
+                // on mobile the list sheet covers the bottom of the map: keep the pins above it
+                paddingBottomRight: [20, 20 + 2 * Math.max(0, mapCenterOffsetRef.current)],
                 maxZoom: 15,
             });
         }
     }, [pharmacies]);
+
+    /**
+     * Name labels collide when pharmacies are close. Walk the markers in list order (nearest
+     * first) and hide any label that overlaps a label or pin already kept; zooming in shows more.
+     */
+    const declutterLabels = useCallback(() => {
+        const overlaps = (a: DOMRect, b: DOMRect) =>
+            a.left < b.right + 4 && a.right + 4 > b.left && a.top < b.bottom + 2 && a.bottom + 2 > b.top;
+        const markers = [...markerMapRef.current.values()];
+        const pins = new Map(markers.map((m) => [m, m.getElement()?.querySelector(".pharmacy-pin")?.getBoundingClientRect()]));
+        const keptLabels: DOMRect[] = [];
+        for (const marker of markers) {
+            const label = marker.getElement()?.querySelector<HTMLElement>(".pharmacy-label");
+            if (!label) continue;
+            label.classList.remove("is-hidden");
+            const rect = label.getBoundingClientRect();
+            const hitsPin = [...pins].some(([other, pin]) => other !== marker && pin && overlaps(rect, pin));
+            if (hitsPin || keptLabels.some((r) => overlaps(rect, r))) label.classList.add("is-hidden");
+            else keptLabels.push(rect);
+        }
+    }, []);
 
     const updateMarkers = useCallback(() => {
         const map = mapRef.current;
@@ -174,6 +207,7 @@ const PharmacyMap = forwardRef<PharmacyMapRef, PharmacyMapProps>(function Pharma
             markersGroup.addLayer(marker);
             markerMapRef.current.set(getMarkerKey(pharmacy), marker);
         }
+        requestAnimationFrame(() => declutterRef.current());
 
         if (userLocation) {
             if (userMarkerRef.current) map.removeLayer(userMarkerRef.current);
@@ -183,10 +217,10 @@ const PharmacyMap = forwardRef<PharmacyMapRef, PharmacyMapProps>(function Pharma
         }
     }, [pharmacies, userLocation, onSelectPharmacy]);
 
-    const mapCenterOffsetRef = useRef(mapCenterOffset);
     useEffect(() => {
-        mapCenterOffsetRef.current = mapCenterOffset;
-    }, [mapCenterOffset]);
+        declutterRef.current = declutterLabels;
+    }, [declutterLabels]);
+
 
     const focusOnPharmacy = useCallback((pharmacy: Pharmacy) => {
         const map = mapRef.current;
@@ -219,6 +253,10 @@ const PharmacyMap = forwardRef<PharmacyMapRef, PharmacyMapProps>(function Pharma
         zoomToPharmacies: () => {
             lastUserLocationTimeRef.current = 0;
             fitBounds();
+        },
+        focusOnCity: (citySlug: string) => {
+            const center = CITY_CENTERS[citySlug];
+            if (center) mapRef.current?.setView([center.lat, center.lng], 10, { animate: true });
         },
     }), [focusOnPharmacy, focusOnUserLocation, fitBounds]);
 

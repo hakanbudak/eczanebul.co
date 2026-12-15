@@ -171,6 +171,17 @@ body {
   font-family: var(--font-sans);
 }
 
+/* hidden by PharmacyMap's declutterLabels when it would overlap a nearer pharmacy's label */
+.pharmacy-label {
+  transition: opacity 0.15s ease;
+}
+.pharmacy-label.is-hidden {
+  opacity: 0;
+}
+.leaflet-marker-icon:hover .pharmacy-label.is-hidden {
+  opacity: 1;
+}
+
 :root {
   --pharmacy-pulse-duration: 1.4s;
   --pharmacy-pulse-size: 44px;

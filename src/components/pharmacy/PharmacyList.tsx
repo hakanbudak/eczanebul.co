@@ -4,6 +4,8 @@ import type { Pharmacy } from "@/types/pharmacy";
 import PharmacyCard from "./PharmacyCard";
 import { formatPhone } from "@/utils/pharmacyFormat";
 import { trackEvent } from "@/utils/analytics";
+import { cities } from "@/data/cities";
+import { useState } from "react";
 
 interface PharmacyListProps {
     pharmacies: Pharmacy[];
@@ -15,9 +17,13 @@ interface PharmacyListProps {
     districtName?: string;
     citySlug?: string;
     districtSlug?: string;
+    /** a district picked from the inline list a big city shows before any is chosen */
+    onDistrictPick?: (name: string, slug: string) => void;
+    /** mobile: the city-information toggle shown under the list */
+    footer?: React.ReactNode;
 }
 
-export default function PharmacyList({ pharmacies, isLoading, activePharmacy, onSelect, onRequestLocation, districtRequired, districtName, citySlug, districtSlug }: PharmacyListProps) {
+export default function PharmacyList({ pharmacies, isLoading, activePharmacy, onSelect, onRequestLocation, districtRequired, districtName, citySlug, districtSlug, onDistrictPick, footer }: PharmacyListProps) {
     if (isLoading) {
         return (
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 p-1">
@@ -42,11 +48,12 @@ export default function PharmacyList({ pharmacies, isLoading, activePharmacy, on
 
     if (pharmacies.length === 0) {
         if (districtRequired) {
+            const city = cities.find((c) => c.slug === citySlug);
+            if (city && onDistrictPick) {
+                return <DistrictPicker cityName={city.name} districts={city.districts} onPick={onDistrictPick} />;
+            }
             return (
                 <div className="flex flex-col items-center justify-center p-4 lg:p-8 text-center min-h-[220px]">
-                    <div className="w-16 h-16 lg:w-20 lg:h-20 bg-primary-500/10 rounded-2xl flex items-center justify-center mb-4 lg:mb-6 border border-primary-500/20 shadow-[0_0_30px_rgba(239,68,68,0.15)]">
-                        <span className="text-3xl lg:text-4xl">🏙️</span>
-                    </div>
                     <h3 className="text-lg lg:text-xl font-bold text-dark-100 mb-2">İlçe Seçin</h3>
                     <p className="text-xs lg:text-base text-dark-400 max-w-[300px]">
                         Bu şehirde hızlı sonuç için yukarıdan bir ilçe seçin.
@@ -88,7 +95,7 @@ export default function PharmacyList({ pharmacies, isLoading, activePharmacy, on
         const shown = pharmacies.slice(0, MAX_SHOWN);
 
         const entries = shown.map((p, i) =>
-            `*${i + 1}. ${p.name.toUpperCase()}*\n📞 ${p.phone ? formatPhone(p.phone) : "-"}\n📍 ${p.address}`
+            `*${i + 1}. ${p.name.toLocaleUpperCase("tr-TR")}*\n📞 ${p.phone ? formatPhone(p.phone) : "-"}\n📍 ${p.address}`
         ).join("\n\n");
 
         const header = districtName
@@ -139,6 +146,55 @@ export default function PharmacyList({ pharmacies, isLoading, activePharmacy, on
                     />
                 ))}
             </div>
+            {footer}
         </div>
     );
 }
+
+const fold = (text: string) =>
+    text.toLocaleLowerCase("tr-TR").replace(/ı/g, "i").replace(/ğ/g, "g").replace(/ü/g, "u").replace(/ş/g, "s").replace(/ö/g, "o").replace(/ç/g, "c");
+
+/** A big city's districts as one-tap chips, with a filter: no dropdown to find first. */
+function DistrictPicker({ cityName, districts, onPick }: {
+    cityName: string;
+    districts: { name: string; slug: string }[];
+    onPick: (name: string, slug: string) => void;
+}) {
+    const [query, setQuery] = useState("");
+    const q = fold(query.trim());
+    const shown = q ? districts.filter((d) => fold(d.name).includes(q)) : districts;
+
+    return (
+        <div className="py-3 px-1">
+            <h3 className="text-sm font-bold text-dark-100">{cityName} — ilçenizi seçin</h3>
+            <p className="text-[11px] text-dark-400 mt-0.5 mb-3">
+                {cityName} büyük bir il; nöbetçi eczaneleri ilçe ilçe listeliyoruz.
+            </p>
+            <input
+                type="search"
+                inputMode="search"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                onKeyDown={(e) => {
+                    if (e.key === "Enter" && shown.length === 1) onPick(shown[0].name, shown[0].slug);
+                }}
+                placeholder="İlçe ara…"
+                aria-label="İlçe ara"
+                className="w-full h-10 rounded-lg bg-dark-800 border border-dark-600/60 px-3 text-sm text-dark-100 placeholder:text-dark-500 focus:outline-none focus:border-primary-500/60 mb-3"
+            />
+            <div className="flex flex-wrap gap-1.5">
+                {shown.map((d) => (
+                    <button
+                        key={d.slug}
+                        onClick={() => onPick(d.name, d.slug)}
+                        className="h-9 px-3 rounded-lg bg-dark-800 hover:bg-dark-700 active:scale-95 border border-dark-600/50 hover:border-primary-500/40 text-xs font-semibold text-dark-200 transition-all"
+                    >
+                        {d.name}
+                    </button>
+                ))}
+                {shown.length === 0 && <p className="text-xs text-dark-500">“{query}” adında bir ilçe yok.</p>}
+            </div>
+        </div>
+    );
+}
+

@@ -16,6 +16,7 @@ import { calculateDistance } from "@/utils/distance";
 import type { Pharmacy, Coordinates } from "@/types/pharmacy";
 import type { PharmacyMapRef } from "./PharmacyMap";
 import SeoFooterMessage from "@/components/seo/SeoFooterMessage";
+import { LOCATION_PROMPT_ANSWERED } from "@/components/common/CookieConsent";
 
 // what "nearby" means after a location fix (the list before the API switch used 5 km)
 const NEARBY_RADIUS_KM = 5;
@@ -84,7 +85,8 @@ export default function HomeView({
     selectedCityRef.current = selectedCitySlug;
 
     const getCollapsedTranslate = useCallback((height: number) => {
-        return Math.round(height * 0.85 - 280);
+        // the sheet opens to about half the screen (at least 300 px) so two cards fit
+        return Math.round(height * 0.85 - Math.max(300, height * 0.5));
     }, []);
 
     function zoomAllMaps() {
@@ -214,6 +216,8 @@ export default function HomeView({
             setTimeout(() => {
                 desktopMapRef.current?.triggerResize();
                 mobileMapRef.current?.triggerResize();
+                desktopMapRef.current?.focusOnCity(citySlug);
+                mobileMapRef.current?.focusOnCity(citySlug);
             }, 150);
             return;
         }
@@ -247,8 +251,9 @@ export default function HomeView({
         if (city && !selectedCityRef.current) {
             await handleCityChange(city.name, city.slug);
             if (!quiet) {
-                const next = LARGE_CITY_SLUGS.has(city.slug) ? "ilçenizi seçin" : "farklıysa il ve ilçeyi değiştirebilirsiniz";
-                setNotice(`${prefix} Bağlantınıza göre ${city.name} gösteriliyor; ${next}.`.trim());
+                // a big city shows its district picker right below, so the notice stays short
+                const next = LARGE_CITY_SLUGS.has(city.slug) ? "" : "; farklıysa il ve ilçeyi değiştirebilirsiniz";
+                setNotice(`${prefix} Bağlantınıza göre ${city.name} gösteriliyor${next}.`.trim());
             }
         } else if (!quiet && prefix) {
             setNotice(`${prefix} Listeden il ve ilçe seçin.`);
@@ -289,6 +294,7 @@ export default function HomeView({
         try {
             localStorage.setItem("locationPermission", "granted");
         } catch { }
+        window.dispatchEvent(new Event(LOCATION_PROMPT_ANSWERED));
 
         handleLocationRequest();
     }, [handleLocationRequest]);
@@ -299,6 +305,7 @@ export default function HomeView({
         try {
             localStorage.setItem("locationPermission", "denied");
         } catch { }
+        window.dispatchEvent(new Event(LOCATION_PROMPT_ANSWERED));
 
         ipFallbackRef.current("declined");
     }, []);
@@ -526,6 +533,7 @@ export default function HomeView({
                                     onSelect={handleSelectPharmacy}
                                     onRequestLocation={handleLocationRequest}
                                     districtRequired={LARGE_CITY_SLUGS.has(selectedCitySlug) && !selectedDistrictSlug}
+                                    onDistrictPick={handleDistrictChange}
                                     districtName={selectedDistrictName || undefined}
                                     citySlug={selectedCitySlug || undefined}
                                     districtSlug={selectedDistrictSlug || undefined}
@@ -617,9 +625,19 @@ export default function HomeView({
                                 activePharmacy={activePharmacy}
                                 onSelect={handleSelectPharmacy}
                                 onRequestLocation={handleLocationRequest}
+                                districtRequired={LARGE_CITY_SLUGS.has(selectedCitySlug) && !selectedDistrictSlug}
+                                onDistrictPick={handleDistrictChange}
                                 districtName={selectedDistrictName || undefined}
                                 citySlug={selectedCitySlug || undefined}
                                 districtSlug={selectedDistrictSlug || undefined}
+                                footer={
+                                    <button
+                                        onClick={() => setIsSeoVisible(true)}
+                                        className="w-full mt-4 py-3 text-[11px] font-semibold text-dark-500 hover:text-dark-300"
+                                    >
+                                        {`${displayCityName || "Türkiye"} Nöbetçi Eczaneleri Hakkında`} ↓
+                                    </button>
+                                }
                             />
                         </div>
                     </div>
@@ -627,7 +645,7 @@ export default function HomeView({
             </div>
 
             <div className="shrink-0 bg-dark-900 border-t border-dark-800 relative z-[5]">
-                <div className="xl:container mx-auto">
+                <div className={`xl:container mx-auto ${isSeoVisible ? "" : "hidden lg:block"}`}>
                     <button
                         onClick={() => setIsSeoVisible(!isSeoVisible)}
                         className="w-full py-2.5 flex items-center justify-center gap-2 text-[11px] lg:text-xs font-semibold text-dark-400 hover:text-dark-200 bg-dark-800/30 hover:bg-dark-800 transition-colors"
