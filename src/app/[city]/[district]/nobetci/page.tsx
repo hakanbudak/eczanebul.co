@@ -16,7 +16,8 @@ interface DistrictPageProps {
     params: Promise<{ city: string; district: string }>;
 }
 
-export const revalidate = 43200;
+// 30 minutes: the duty roster changes in the morning and the evening
+export const revalidate = 1800;
 
 // React.cache: aynı istek içinde generateMetadata + page aynı veriyi paylaşır, tek API çağrısı
 const getPharmacies = cache(async (citySlug: string, districtSlug: string): Promise<Pharmacy[]> => {
@@ -64,14 +65,10 @@ export async function generateMetadata({ params }: DistrictPageProps): Promise<M
     };
 }
 
+// Rendered on first visit, not at build time: prerendering every page at once would burst
+// through the API's per-minute limit. Each province's response is cached for 30 minutes.
 export async function generateStaticParams() {
-    const params: Array<{ city: string; district: string }> = [];
-    for (const city of cities) {
-        for (const district of (city as City).districts) {
-            params.push({ city: city.slug, district: district.slug });
-        }
-    }
-    return params;
+    return [];
 }
 
 export default async function DistrictPage({ params }: DistrictPageProps) {

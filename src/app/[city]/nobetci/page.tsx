@@ -17,15 +17,15 @@ interface CityPageProps {
     params: Promise<{ city: string }>;
 }
 
-export const revalidate = 43200;
+// 30 minutes: the duty roster changes in the morning and the evening
+export const revalidate = 1800;
 
 const LARGE_CITY_SLUGS = new Set(["istanbul", "ankara", "izmir"]);
 
 // React.cache: generateMetadata + page aynı veriyi paylaşır, tek API çağrısı
 const getPharmacies = cache(async (citySlug: string): Promise<Pharmacy[]> => {
     try {
-        const maxPages = LARGE_CITY_SLUGS.has(citySlug) ? 1 : undefined;
-        return await fetchOnDutyPharmacies(citySlug, undefined, undefined, maxPages);
+        return await fetchOnDutyPharmacies(citySlug);
     } catch {
         return [];
     }
@@ -71,8 +71,10 @@ export async function generateMetadata({ params }: CityPageProps): Promise<Metad
     };
 }
 
+// Rendered on first visit, not at build time: prerendering every page at once would burst
+// through the API's per-minute limit. Each province's response is cached for 30 minutes.
 export async function generateStaticParams() {
-    return cities.map((city) => ({ city: city.slug }));
+    return [];
 }
 
 export default async function CityPage({ params }: CityPageProps) {

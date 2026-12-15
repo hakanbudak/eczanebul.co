@@ -17,39 +17,46 @@ export interface Pharmacy {
     dutyNote?: string | null;
 }
 
-export interface PharmlushPharmacy {
-    id: number;
-    name: string;
-    address: string;
-    phone: string;
-    province: string;
-    district: string;
-    neighborhood: string | null;
-    latitude: string;
-    longitude: string;
-    has_coordinates: boolean;
-    google_maps_url: string;
-    distance_km: number | null;
-}
+// eczanebul API (https://eczanebul-api.selamet.dev/v1) response shapes
 
-export interface PharmlushDutyItem {
-    id: number;
-    date: string;
-    duty_start_time: string | null;
-    duty_end_time: string | null;
-    duty_note: string | null;
-    pharmacy: PharmlushPharmacy;
-    source: {
-        chamber_name: string;
-        slug: string;
+export interface EzbDutyItem {
+    pharmacy_id: number;
+    name: string;
+    province: { plate: number; name: string };
+    district: { slug: string; name: string } | null;
+    address: string;
+    directions: string | null;
+    phone: string | null;
+    lat: number | null;
+    lng: number | null;
+    coords_source: "source" | "geocoded" | null;
+    attribution: string | null;
+    duty: {
+        starts_at: string;
+        ends_at: string;
+        note: string | null;
     };
 }
 
-export interface PharmlushResponse {
+export type EzbCoverage = "complete" | "partial" | "missing";
+
+export interface EzbDutyResponse {
+    province: { plate: number; name: string; slug: string };
+    district: { slug: string; name: string } | null;
+    date: string | null;
+    at: string | null;
+    coverage: EzbCoverage;
+    data_as_of: string | null;
     count: number;
-    next: string | null;
-    previous: string | null;
-    results: PharmlushDutyItem[];
+    items: EzbDutyItem[];
+    attribution: string | null;
+}
+
+export interface EzbNearbyResponse {
+    coverage: EzbCoverage;
+    count: number;
+    items: (EzbDutyItem & { distance_m: number })[];
+    attribution: string | null;
 }
 
 export interface City {

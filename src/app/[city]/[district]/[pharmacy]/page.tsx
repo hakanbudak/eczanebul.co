@@ -13,7 +13,7 @@ interface PharmacyPageProps {
 }
 
 // 1 saatlik ISR — nöbet listesi gün içinde değişmez, ama geceleri döner
-export const revalidate = 3600;
+export const revalidate = 1800;
 
 // React.cache: generateMetadata + page aynı veriyi paylaşır
 const getDistrictPharmacies = cache(async (citySlug: string, districtSlug: string) => {
