@@ -50,7 +50,7 @@ export default function PharmacyCard({ pharmacy, isActive, isNearest, onSelect, 
     };
 
     const distance = pharmacy.distance != null ? formatDistance(pharmacy.distance) : null;
-    const nameClass = "block font-bold text-[#E7EDF7] text-[15px] leading-tight truncate";
+    const nameClass = "block font-semibold text-[#E7EDF7] text-[15px] leading-tight truncate";
 
     return (
         <article
@@ -67,13 +67,13 @@ export default function PharmacyCard({ pharmacy, isActive, isNearest, onSelect, 
                 {/* the red E of a Turkish pharmacy sign */}
                 <div
                     aria-hidden
-                    className="w-9 h-9 shrink-0 rounded-[10px] bg-[#E30A17] text-white font-extrabold text-base flex items-center justify-center shadow-[inset_0_0_0_1.5px_rgba(255,255,255,0.55)]"
+                    className="w-9 h-9 shrink-0 rounded-[10px] bg-[#E30A17] text-white font-bold text-base flex items-center justify-center shadow-[inset_0_0_0_1.5px_rgba(255,255,255,0.55)]"
                 >
                     E
                 </div>
                 <div className="flex-1 min-w-0 flex flex-col gap-0.5">
                     {isNearest && (
-                        <span className="text-[10px] font-extrabold tracking-[0.06em] uppercase text-green-400">En yakın</span>
+                        <span className="text-[10px] font-semibold tracking-[0.06em] uppercase text-green-400">En yakın</span>
                     )}
                     {citySlug && districtSlug && pharmacy.id ? (
                         <Link
@@ -94,7 +94,7 @@ export default function PharmacyCard({ pharmacy, isActive, isNearest, onSelect, 
                 {(distance || pharmacy.district) && (
                     <div className="shrink-0 text-right flex flex-col gap-0.5">
                         {distance && (
-                            <span className="text-[15px] font-extrabold tracking-tight tabular-nums text-[#E7EDF7]">{distance}</span>
+                            <span className="text-[15px] font-semibold tracking-tight tabular-nums text-[#E7EDF7]">{distance}</span>
                         )}
                         {pharmacy.district && <span className="text-[11px] text-[#8B9AB3]">{pharmacy.district}</span>}
                     </div>
@@ -107,12 +107,12 @@ export default function PharmacyCard({ pharmacy, isActive, isNearest, onSelect, 
                     {status.open ? (
                         <>
                             <span className="w-2 h-2 rounded-full bg-green-500 shadow-[0_0_0_3px_rgba(34,197,94,0.15)]" />
-                            <span className="font-bold text-green-400">Açık</span>
+                            <span className="font-semibold text-green-400">Açık</span>
                         </>
                     ) : (
                         <>
                             <span className="w-2 h-2 rounded-full bg-amber-400" />
-                            <span className="font-bold text-amber-300">Nöbette değil</span>
+                            <span className="font-semibold text-amber-300">Nöbette değil</span>
                         </>
                     )}
                     <span className="text-[#A9B6CB] truncate">· {status.text}</span>
@@ -138,7 +138,7 @@ export default function PharmacyCard({ pharmacy, isActive, isNearest, onSelect, 
                         event="call_click"
                         params={eventParams}
                         stopPropagation
-                        className="flex-[1.25] min-w-0 h-10 rounded-xl bg-green-700 hover:bg-green-600 active:scale-[0.98] text-white flex items-center justify-center gap-1.5 text-[13px] font-bold tabular-nums whitespace-nowrap transition-all"
+                        className="flex-[1.25] min-w-0 h-10 rounded-xl bg-green-700 hover:bg-green-600 active:scale-[0.98] text-white flex items-center justify-center gap-1.5 text-[13px] font-semibold tabular-nums whitespace-nowrap transition-all"
                     >
                         <svg className="w-4 h-4 shrink-0" fill="currentColor" viewBox="0 0 24 24" aria-hidden>
                             <path d="M6.62 10.79a15.05 15.05 0 006.59 6.59l2.2-2.2a1 1 0 011.02-.24c1.12.37 2.33.57 3.57.57a1 1 0 011 1V20a1 1 0 01-1 1C10.07 21 3 13.93 3 5a1 1 0 011-1h3.5a1 1 0 011 1c0 1.25.2 2.45.57 3.57a1 1 0 01-.25 1.02l-2.2 2.2z" />
@@ -152,7 +152,7 @@ export default function PharmacyCard({ pharmacy, isActive, isNearest, onSelect, 
                     params={eventParams}
                     external
                     stopPropagation
-                    className={`flex-1 min-w-0 h-10 px-2 rounded-xl bg-[#13213A] border border-[#2A4268] hover:border-primary-400/70 text-[#BFDBFE] flex items-center justify-center gap-1.5 text-[13px] font-bold whitespace-nowrap active:scale-[0.98] transition-all`}
+                    className={`flex-1 min-w-0 h-10 px-2 rounded-xl bg-[#13213A] border border-[#2A4268] hover:border-primary-400/70 text-[#BFDBFE] flex items-center justify-center gap-1.5 text-[13px] font-semibold whitespace-nowrap active:scale-[0.98] transition-all`}
                 >
                     <svg className="w-4 h-4 shrink-0 text-primary-300" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24" aria-hidden>
                         <path d="M3 11l18-8-8 18-2-8z" />
