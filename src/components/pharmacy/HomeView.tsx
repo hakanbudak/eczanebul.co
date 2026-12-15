@@ -17,6 +17,10 @@ import type { Pharmacy, Coordinates } from "@/types/pharmacy";
 import type { PharmacyMapRef } from "./PharmacyMap";
 import SeoFooterMessage from "@/components/seo/SeoFooterMessage";
 
+// what "nearby" means after a location fix (the list before the API switch used 5 km)
+const NEARBY_RADIUS_KM = 5;
+const NEARBY_MIN = 5;
+
 const PharmacyMap = dynamic(() => import("./PharmacyMap"), {
     ssr: false,
     loading: () => (
@@ -86,6 +90,16 @@ export default function HomeView({
     function zoomAllMaps() {
         desktopMapRef.current?.zoomToPharmacies();
         mobileMapRef.current?.zoomToPharmacies();
+    }
+
+    /**
+     * From the province's list sorted by distance: those within NEARBY_RADIUS_KM, or the
+     * NEARBY_MIN closest when fewer are that near (pharmacies without coordinates drop out).
+     */
+    function nearbyOnly(sorted: Pharmacy[]) {
+        const located = sorted.filter((p) => p.location.lat && p.location.lng && p.distance != null);
+        const within = located.filter((p) => p.distance! <= NEARBY_RADIUS_KM);
+        return within.length >= NEARBY_MIN ? within : located.slice(0, NEARBY_MIN);
     }
 
     function sortByDistance(coords: Coordinates, list: Pharmacy[]) {
@@ -163,7 +177,7 @@ export default function HomeView({
                     setSelectedDistrictName(detectedDistrict.name);
                 }
                 const data = await fetchOnDutyPharmacies(nearest.slug);
-                setPharmacies(sortByDistance(coords, data));
+                setPharmacies(nearbyOnly(sortByDistance(coords, data)));
                 // Büyük şehir + ilçe tespit edilemedi → "İlçe Seçin" göster
             } catch {
                 if (!silent) setError("Eczane verileri yüklenemedi.");

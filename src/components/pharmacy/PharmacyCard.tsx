@@ -94,9 +94,9 @@ export default function PharmacyCard({ pharmacy, isActive, isNearest, onSelect, 
                             <svg className="w-2.5 h-2.5 text-dark-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
                             </svg>
-                            <span>Nöbet: {hours}</span>
+                            <span className="min-w-0">Nöbet: {hours}</span>
                             {openNow && (
-                                <span className="inline-flex items-center gap-1 ml-1 text-[10px] font-bold text-green-400">
+                                <span className="inline-flex items-center gap-1 ml-1 text-[10px] font-bold text-green-400 whitespace-nowrap shrink-0">
                                     <span className="w-1.5 h-1.5 rounded-full bg-green-400" />
                                     Şu an açık
                                 </span>
