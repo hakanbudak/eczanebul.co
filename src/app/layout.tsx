@@ -2,16 +2,17 @@ import type { Metadata } from "next";
 import { Inter } from "next/font/google";
 import "./globals.css";
 import Providers from "@/components/common/Providers";
+import { SITE_URL } from "@/utils/seoHelpers";
 
 const inter = Inter({ subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://eczanebul.co"),
+  metadataBase: new URL(SITE_URL),
   title: "Nöbetçi Eczane — Bugün Nöbetçi Eczaneler",
   description:
     "Türkiye genelinde bugün nöbetçi eczaneleri harita üzerinde bulun, yol tarifi alın. 81 ilde güncel listeye anında ulaşın.",
   alternates: {
-    canonical: "https://eczanebul.co",
+    canonical: SITE_URL,
   },
   icons: {
     icon: [
@@ -27,7 +28,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: "Nöbetçi Eczane — Bugün Nöbetçi Eczaneler",
     description: "Türkiye genelinde bugün nöbetçi eczaneleri harita üzerinde bulun.",
-    url: "https://eczanebul.co",
+    url: SITE_URL,
     siteName: "Nöbetçi Eczane",
     images: [{ url: '/og-image.jpg', width: 1200, height: 630 }],
     locale: "tr_TR",

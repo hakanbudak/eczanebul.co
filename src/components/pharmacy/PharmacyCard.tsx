@@ -4,6 +4,9 @@ import Link from "next/link";
 import type { Pharmacy } from "@/types/pharmacy";
 import { formatDistance } from "@/utils/distance";
 import { pharmacySlug } from "@/utils/seoHelpers";
+import { directionsUrl, dutyHours, formatPhone, isOpenNow } from "@/utils/pharmacyFormat";
+import { trackEvent } from "@/utils/analytics";
+import TrackedLink from "@/components/common/TrackedLink";
 import { useMemo } from "react";
 
 interface PharmacyCardProps {
@@ -50,6 +53,10 @@ export default function PharmacyCard({ pharmacy, isActive, isNearest, onSelect, 
         }
     }, [distanceStatus]);
 
+    const hours = dutyHours(pharmacy);
+    const openNow = isOpenNow(pharmacy);
+    const eventParams = { city: citySlug, district: districtSlug, pharmacy_id: pharmacy.id, source: "card" as const };
+
     return (
         <div
             className={`rounded-lg p-2.5 cursor-pointer transition-all duration-200 hover:bg-dark-750 border relative overflow-hidden ${isActive ? colorClasses.activeBorder : colorClasses.border
@@ -82,6 +89,20 @@ export default function PharmacyCard({ pharmacy, isActive, isNearest, onSelect, 
                         <h3 className="font-semibold text-dark-50 text-xs leading-tight line-clamp-2">{pharmacy.name}</h3>
                     )}
                     <p className="text-[11px] text-dark-400 leading-snug mt-0.5 line-clamp-2">{pharmacy.address}</p>
+                    {hours && (
+                        <p className="flex items-center gap-1 text-[11px] text-dark-300 mt-1">
+                            <svg className="w-2.5 h-2.5 text-dark-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                            </svg>
+                            <span>Nöbet: {hours}</span>
+                            {openNow && (
+                                <span className="inline-flex items-center gap-1 ml-1 text-[10px] font-bold text-green-400">
+                                    <span className="w-1.5 h-1.5 rounded-full bg-green-400" />
+                                    Şu an açık
+                                </span>
+                            )}
+                        </p>
+                    )}
                 </div>
             </div>
 
@@ -107,19 +128,36 @@ export default function PharmacyCard({ pharmacy, isActive, isNearest, onSelect, 
                     <svg className="w-2.5 h-2.5 text-dark-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 7V5z" />
                     </svg>
-                    <a
+                    <TrackedLink
                         href={`tel:${pharmacy.phone}`}
+                        event="call_click"
+                        params={eventParams}
+                        stopPropagation
                         className="text-[11px] text-primary-400 hover:text-primary-300 font-medium transition-colors"
-                        onClick={(e) => e.stopPropagation()}
                     >
-                        {pharmacy.phone}
-                    </a>
+                        {formatPhone(pharmacy.phone)}
+                    </TrackedLink>
                 </div>
             )}
 
+            <div className="mt-2 grid grid-cols-2 gap-1.5">
+            <TrackedLink
+                href={directionsUrl(pharmacy)}
+                event="directions_click"
+                params={eventParams}
+                external
+                stopPropagation
+                className="flex items-center justify-center gap-1.5 py-1.5 rounded-lg text-[11px] font-bold text-white bg-primary-600 hover:bg-primary-500 transition-all active:scale-95 shadow-sm"
+            >
+                <svg className="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7" />
+                </svg>
+                Yol Tarifi
+            </TrackedLink>
             <button
                 onClick={(e) => {
                     e.stopPropagation();
+                    trackEvent("share_click", eventParams);
                     const mapsUrl = pharmacy.location
                         ? `https://www.google.com/maps?q=${pharmacy.location.lat},${pharmacy.location.lng}`
                         : null;
@@ -128,7 +166,8 @@ export default function PharmacyCard({ pharmacy, isActive, isNearest, onSelect, 
                         ``,
                         `*${pharmacy.name.toUpperCase()}*`,
                         `📍 ${pharmacy.address}`,
-                        `📞 ${pharmacy.phone || "-"}`,
+                        `📞 ${pharmacy.phone ? formatPhone(pharmacy.phone) : "-"}`,
+                        ...(hours ? [`🕘 Nöbet: ${hours}`] : []),
                         ...(mapsUrl ? [``, `🗺 ${mapsUrl}`] : []),
                         ``,
                         `_eczanebul.co_`,
@@ -140,14 +179,15 @@ export default function PharmacyCard({ pharmacy, isActive, isNearest, onSelect, 
                         window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, "_blank", "noopener,noreferrer");
                     }
                 }}
-                className="mt-2 w-full flex items-center justify-center gap-1.5 py-1.5 rounded-lg text-[11px] font-bold text-white transition-all hover:brightness-110 active:scale-95 shadow-sm"
+                className="w-full flex items-center justify-center gap-1.5 py-1.5 rounded-lg text-[11px] font-bold text-white transition-all hover:brightness-110 active:scale-95 shadow-sm"
                 style={{ background: "linear-gradient(135deg, #25D366 0%, #128C7E 100%)" }}
             >
                 <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="currentColor">
                     <path d="M12 2C6.477 2 2 6.477 2 12c0 1.89.525 3.66 1.438 5.168L2 22l4.978-1.413A9.953 9.953 0 0012 22c5.523 0 10-4.477 10-10S17.523 2 12 2zm4.93 13.643c-.207.581-1.22 1.113-1.676 1.176-.456.063-.883.302-2.97-.618-2.52-1.115-4.14-3.668-4.265-3.836-.127-.168-1.03-1.37-1.03-2.613 0-1.243.65-1.855.88-2.11.23-.254.5-.318.667-.318.166 0 .333 0 .48.009.153.008.36-.058.563.43.207.5.703 1.724.764 1.85.062.127.103.276.02.444-.082.168-.124.272-.248.42-.124.147-.26.328-.372.44-.124.124-.253.258-.109.506.145.248.644 1.063 1.382 1.721.951.847 1.753 1.11 2.001 1.234.249.124.394.104.54-.062.145-.166.622-.727.788-.977.166-.249.332-.207.56-.124.229.082 1.452.684 1.7.808.248.124.414.186.476.29.062.103.062.597-.145 1.178z"/>
                 </svg>
-                Arkadaşına Gönder
+                Gönder
             </button>
+            </div>
         </div>
     );
 }

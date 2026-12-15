@@ -1,6 +1,6 @@
 import api, { EZB_API_BASE_URL } from "./api";
 import { cities } from "@/data/cities";
-import type { EzbDutyItem, EzbDutyResponse, EzbNearbyResponse, Pharmacy } from "@/types/pharmacy";
+import type { EzbDutyItem, EzbDutyResponse, Pharmacy } from "@/types/pharmacy";
 
 /** How long the server keeps one province's API response (seconds). */
 export const DUTY_CACHE_SECONDS = 1800;
@@ -50,7 +50,7 @@ function googleMapsUrl(item: EzbDutyItem): string {
     return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`;
 }
 
-function mapItem(item: EzbDutyItem, distanceM?: number): Pharmacy {
+function mapItem(item: EzbDutyItem): Pharmacy {
     return {
         id: item.pharmacy_id,
         name: item.name,
@@ -65,7 +65,8 @@ function mapItem(item: EzbDutyItem, distanceM?: number): Pharmacy {
         googleMapsUrl: googleMapsUrl(item),
         neighborhood: item.directions,
         dutyNote: item.duty?.note ?? null,
-        distance: distanceM !== undefined ? distanceM / 1000 : undefined,
+        dutyStart: item.duty?.starts_at ?? null,
+        dutyEnd: item.duty?.ends_at ?? null,
     };
 }
 
@@ -107,16 +108,5 @@ export async function fetchOnDutyPharmacies(citySlug: string, districtSlug?: str
 
     let items = await dutyItems(plate, district);
     if (items.length === 0) items = await dutyItems(plate, district, istanbulToday());
-    return deduplicateByPhone(items).map((item) => mapItem(item));
-}
-
-/** The pharmacies on duty now nearest to a point, nearest first. */
-export async function fetchNearbyPharmacies(lat: number, lng: number, radiusKm: number = 5): Promise<Pharmacy[]> {
-    const data = await getJson<EzbNearbyResponse>("/v1/duty-pharmacies/nearby", {
-        lat,
-        lng,
-        radius_km: radiusKm,
-        limit: 50,
-    });
-    return deduplicateByPhone(data.items).map((item) => mapItem(item, item.distance_m));
+    return deduplicateByPhone(items).map(mapItem);
 }

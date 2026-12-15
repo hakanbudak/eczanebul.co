@@ -33,7 +33,10 @@ export const parsePharmacyId = (slug: string): number | null => {
     return isNaN(id) ? null : id;
 };
 
+// The one canonical host: eczanebul.co redirects to www, so every canonical, sitemap and
+// schema URL names www (a canonical that redirects sends Google mixed signals).
+export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || 'https://www.eczanebul.co').replace(/\/+$/, '');
+
 export const generateCanonicalUrl = (path: string): string => {
-    const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://eczanebul.co';
-    return `${baseUrl}${path.startsWith('/') ? path : `/${path}`}`;
+    return `${SITE_URL}${path.startsWith('/') ? path : `/${path}`}`;
 };
