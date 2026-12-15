@@ -57,137 +57,139 @@ export default function PharmacyCard({ pharmacy, isActive, isNearest, onSelect, 
     const openNow = isOpenNow(pharmacy);
     const eventParams = { city: citySlug, district: districtSlug, pharmacy_id: pharmacy.id, source: "card" as const };
 
+    const share = (e: React.MouseEvent) => {
+        e.stopPropagation();
+        trackEvent("share_click", eventParams);
+        const mapsUrl = pharmacy.location
+            ? `https://www.google.com/maps?q=${pharmacy.location.lat},${pharmacy.location.lng}`
+            : null;
+        const text = [
+            `🏥 *Nöbetçi Eczane*`,
+            ``,
+            `*${pharmacy.name.toLocaleUpperCase("tr-TR")}*`,
+            `📍 ${pharmacy.address}`,
+            `📞 ${pharmacy.phone ? formatPhone(pharmacy.phone) : "-"}`,
+            ...(hours ? [`🕘 Nöbet: ${hours}`] : []),
+            ...(mapsUrl ? [``, `🗺 ${mapsUrl}`] : []),
+            ``,
+            `_eczanebul.co_`,
+        ].join("\n");
+
+        if (navigator.share) {
+            navigator.share({ text }).catch(() => {});
+        } else {
+            window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, "_blank", "noopener,noreferrer");
+        }
+    };
+
+    const meta = [
+        pharmacy.distance != null ? formatDistance(pharmacy.distance) : null,
+        pharmacy.district || null,
+    ].filter(Boolean);
+
     return (
-        <div
-            className={`rounded-lg p-2.5 cursor-pointer transition-all duration-200 hover:bg-dark-750 border relative overflow-hidden ${isActive ? colorClasses.activeBorder : colorClasses.border
-                } ${colorClasses.bg}`}
+        <article
+            className={`group rounded-xl border relative overflow-hidden cursor-pointer transition-colors duration-200 ${colorClasses.bg} ${isActive ? colorClasses.activeBorder : colorClasses.border}`}
             onClick={onSelect}
         >
-            {distanceStatus === "closest" && (
-                <div className="absolute top-0 right-0 bg-green-500/20 text-green-400 text-[9px] font-bold px-1.5 py-px rounded-bl-md border-b border-l border-green-500/20">
-                    En Yakın
-                </div>
-            )}
-
-            <div className="flex items-start gap-2 mb-2">
-                <div
-                    className="w-7 h-7 rounded-md flex items-center justify-center font-black text-xs shrink-0 mt-0.5 bg-[#FF0000] text-white border border-white/80"
-                    style={{ textShadow: "0 1px 2px rgba(0,0,0,0.3)" }}
-                >
-                    E
-                </div>
-                <div className="flex-1 min-w-0">
-                    {citySlug && districtSlug && pharmacy.id ? (
-                        <Link
-                            href={`/${citySlug}/${districtSlug}/${pharmacySlug(pharmacy.name, pharmacy.id)}`}
-                            className="font-semibold text-dark-50 text-xs leading-tight line-clamp-2 hover:text-primary-300 transition-colors"
-                            onClick={(e) => e.stopPropagation()}
-                        >
-                            {pharmacy.name}
-                        </Link>
-                    ) : (
-                        <h3 className="font-semibold text-dark-50 text-xs leading-tight line-clamp-2">{pharmacy.name}</h3>
-                    )}
-                    <p className="text-[11px] text-dark-400 leading-snug mt-0.5 line-clamp-2">{pharmacy.address}</p>
-                    {hours && (
-                        <p className="flex items-center gap-1 text-[11px] text-dark-300 mt-1">
-                            <svg className="w-2.5 h-2.5 text-dark-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-                            </svg>
-                            <span className="min-w-0">Nöbet: {hours}</span>
-                            {openNow && (
-                                <span className="inline-flex items-center gap-1 ml-1 text-[10px] font-bold text-green-400 whitespace-nowrap shrink-0">
-                                    <span className="w-1.5 h-1.5 rounded-full bg-green-400" />
-                                    Şu an açık
+            <div className="p-3 pb-2.5">
+                <div className="flex items-start gap-2.5">
+                    {/* the red E of a Turkish pharmacy sign */}
+                    <div
+                        aria-hidden
+                        className="w-8 h-8 rounded-lg flex items-center justify-center font-black text-sm shrink-0 bg-[#E30A17] text-white ring-1 ring-white/70 shadow-[0_2px_8px_rgba(227,10,23,0.35)]"
+                    >
+                        E
+                    </div>
+                    <div className="flex-1 min-w-0">
+                        <div className="flex items-start justify-between gap-2">
+                            {citySlug && districtSlug && pharmacy.id ? (
+                                <Link
+                                    href={`/${citySlug}/${districtSlug}/${pharmacySlug(pharmacy.name, pharmacy.id)}`}
+                                    className="font-bold text-dark-50 text-[13px] leading-snug line-clamp-2 hover:text-primary-300 transition-colors"
+                                    onClick={(e) => e.stopPropagation()}
+                                >
+                                    {pharmacy.name}
+                                </Link>
+                            ) : (
+                                <h3 className="font-bold text-dark-50 text-[13px] leading-snug line-clamp-2">{pharmacy.name}</h3>
+                            )}
+                            {openNow ? (
+                                <span className="shrink-0 inline-flex items-center gap-1 rounded-full bg-green-500/12 border border-green-500/25 px-1.5 py-0.5 text-[10px] font-bold text-green-400 whitespace-nowrap">
+                                    <span className="w-1.5 h-1.5 rounded-full bg-green-400 animate-pulse" />
+                                    Açık
+                                </span>
+                            ) : distanceStatus === "closest" ? (
+                                <span className="shrink-0 rounded-full bg-green-500/12 border border-green-500/25 px-1.5 py-0.5 text-[10px] font-bold text-green-400 whitespace-nowrap">
+                                    En yakın
+                                </span>
+                            ) : null}
+                        </div>
+                        <p className="text-[11px] text-dark-400 leading-snug mt-0.5 line-clamp-1" title={pharmacy.address}>
+                            {pharmacy.address}
+                        </p>
+                        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 mt-1.5 text-[11px]">
+                            {hours && (
+                                <span className="inline-flex items-center gap-1 text-dark-300">
+                                    <svg className="w-3 h-3 text-dark-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                    </svg>
+                                    {hours}
                                 </span>
                             )}
-                        </p>
-                    )}
+                            {meta.length > 0 && (
+                                <span className={`inline-flex items-center gap-1 rounded px-1.5 py-px border text-[10px] font-semibold ${colorClasses.badge}`}>
+                                    <svg className="w-2.5 h-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+                                    </svg>
+                                    {meta.join(" · ")}
+                                </span>
+                            )}
+                        </div>
+                    </div>
                 </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-1 mb-1.5">
-                {pharmacy.distance != null && (
-                    <span className={`inline-flex items-center gap-0.5 text-[10px] font-semibold px-1.5 py-px rounded border ${colorClasses.badge}`}>
-                        <svg className="w-2.5 h-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
-                        </svg>
-                        {formatDistance(pharmacy.distance)}
-                    </span>
-                )}
-                {pharmacy.district && (
-                    <span className="text-[10px] px-1.5 py-px rounded bg-dark-700/60 text-dark-400 border border-dark-600/30">
-                        {pharmacy.district}
-                    </span>
-                )}
-            </div>
-
-            {pharmacy.phone && (
-                <div className="flex items-center gap-1">
-                    <svg className="w-2.5 h-2.5 text-dark-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 7V5z" />
-                    </svg>
+            {/* actions: calling comes first; directions next; sharing is secondary */}
+            <div className="flex items-stretch gap-1.5 px-3 pb-3">
+                {pharmacy.phone && (
                     <TrackedLink
                         href={`tel:${pharmacy.phone}`}
                         event="call_click"
                         params={eventParams}
                         stopPropagation
-                        className="text-[11px] text-primary-400 hover:text-primary-300 font-medium transition-colors"
+                        className="flex-[1.4] min-w-0 flex items-center justify-center gap-1.5 h-10 rounded-lg bg-green-600 hover:bg-green-500 active:scale-[0.98] text-white text-xs font-bold transition-all shadow-[0_2px_10px_rgba(22,163,74,0.3)]"
                     >
-                        {formatPhone(pharmacy.phone)}
+                        <svg className="w-4 h-4 shrink-0" fill="currentColor" viewBox="0 0 24 24">
+                            <path d="M6.62 10.79a15.05 15.05 0 006.59 6.59l2.2-2.2a1 1 0 011.02-.24c1.12.37 2.33.57 3.57.57a1 1 0 011 1V20a1 1 0 01-1 1C10.07 21 3 13.93 3 5a1 1 0 011-1h3.5a1 1 0 011 1c0 1.25.2 2.45.57 3.57a1 1 0 01-.25 1.02l-2.2 2.2z" />
+                        </svg>
+                        <span className="truncate">{formatPhone(pharmacy.phone)}</span>
                     </TrackedLink>
-                </div>
-            )}
-
-            <div className="mt-2 grid grid-cols-2 gap-1.5">
-            <TrackedLink
-                href={directionsUrl(pharmacy)}
-                event="directions_click"
-                params={eventParams}
-                external
-                stopPropagation
-                className="flex items-center justify-center gap-1.5 py-1.5 rounded-lg text-[11px] font-bold text-white bg-primary-600 hover:bg-primary-500 transition-all active:scale-95 shadow-sm"
-            >
-                <svg className="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7" />
-                </svg>
-                Yol Tarifi
-            </TrackedLink>
-            <button
-                onClick={(e) => {
-                    e.stopPropagation();
-                    trackEvent("share_click", eventParams);
-                    const mapsUrl = pharmacy.location
-                        ? `https://www.google.com/maps?q=${pharmacy.location.lat},${pharmacy.location.lng}`
-                        : null;
-                    const text = [
-                        `🏥 *Nöbetçi Eczane*`,
-                        ``,
-                        `*${pharmacy.name.toUpperCase()}*`,
-                        `📍 ${pharmacy.address}`,
-                        `📞 ${pharmacy.phone ? formatPhone(pharmacy.phone) : "-"}`,
-                        ...(hours ? [`🕘 Nöbet: ${hours}`] : []),
-                        ...(mapsUrl ? [``, `🗺 ${mapsUrl}`] : []),
-                        ``,
-                        `_eczanebul.co_`,
-                    ].join("\n");
-
-                    if (navigator.share) {
-                        navigator.share({ text }).catch(() => {});
-                    } else {
-                        window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, "_blank", "noopener,noreferrer");
-                    }
-                }}
-                className="w-full flex items-center justify-center gap-1.5 py-1.5 rounded-lg text-[11px] font-bold text-white transition-all hover:brightness-110 active:scale-95 shadow-sm"
-                style={{ background: "linear-gradient(135deg, #25D366 0%, #128C7E 100%)" }}
-            >
-                <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="currentColor">
-                    <path d="M12 2C6.477 2 2 6.477 2 12c0 1.89.525 3.66 1.438 5.168L2 22l4.978-1.413A9.953 9.953 0 0012 22c5.523 0 10-4.477 10-10S17.523 2 12 2zm4.93 13.643c-.207.581-1.22 1.113-1.676 1.176-.456.063-.883.302-2.97-.618-2.52-1.115-4.14-3.668-4.265-3.836-.127-.168-1.03-1.37-1.03-2.613 0-1.243.65-1.855.88-2.11.23-.254.5-.318.667-.318.166 0 .333 0 .48.009.153.008.36-.058.563.43.207.5.703 1.724.764 1.85.062.127.103.276.02.444-.082.168-.124.272-.248.42-.124.147-.26.328-.372.44-.124.124-.253.258-.109.506.145.248.644 1.063 1.382 1.721.951.847 1.753 1.11 2.001 1.234.249.124.394.104.54-.062.145-.166.622-.727.788-.977.166-.249.332-.207.56-.124.229.082 1.452.684 1.7.808.248.124.414.186.476.29.062.103.062.597-.145 1.178z"/>
-                </svg>
-                Gönder
-            </button>
+                )}
+                <TrackedLink
+                    href={directionsUrl(pharmacy)}
+                    event="directions_click"
+                    params={eventParams}
+                    external
+                    stopPropagation
+                    className="flex-1 min-w-0 flex items-center justify-center gap-1.5 h-10 rounded-lg bg-primary-600 hover:bg-primary-500 active:scale-[0.98] text-white text-xs font-bold transition-all"
+                >
+                    <svg className="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7" />
+                    </svg>
+                    Yol Tarifi
+                </TrackedLink>
+                <button
+                    onClick={share}
+                    aria-label="Arkadaşına gönder"
+                    title="Arkadaşına gönder"
+                    className="w-10 h-10 shrink-0 flex items-center justify-center rounded-lg bg-dark-700 hover:bg-dark-600 border border-dark-600/60 text-[#25D366] active:scale-95 transition-all"
+                >
+                    <svg className="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M12 2C6.477 2 2 6.477 2 12c0 1.89.525 3.66 1.438 5.168L2 22l4.978-1.413A9.953 9.953 0 0012 22c5.523 0 10-4.477 10-10S17.523 2 12 2zm4.93 13.643c-.207.581-1.22 1.113-1.676 1.176-.456.063-.883.302-2.97-.618-2.52-1.115-4.14-3.668-4.265-3.836-.127-.168-1.03-1.37-1.03-2.613 0-1.243.65-1.855.88-2.11.23-.254.5-.318.667-.318.166 0 .333 0 .48.009.153.008.36-.058.563.43.207.5.703 1.724.764 1.85.062.127.103.276.02.444-.082.168-.124.272-.248.42-.124.147-.26.328-.372.44-.124.124-.253.258-.109.506.145.248.644 1.063 1.382 1.721.951.847 1.753 1.11 2.001 1.234.249.124.394.104.54-.062.145-.166.622-.727.788-.977.166-.249.332-.207.56-.124.229.082 1.452.684 1.7.808.248.124.414.186.476.29.062.103.062.597-.145 1.178z"/>
+                    </svg>
+                </button>
             </div>
-        </div>
+        </article>
     );
 }

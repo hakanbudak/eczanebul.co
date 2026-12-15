@@ -9,6 +9,17 @@ import { useEffect, useState } from "react";
  */
 export const CONSENT_KEY = "cookieConsent";
 export const OPEN_PREFERENCES_EVENT = "open-cookie-preferences";
+/** HomeView fires this when the first-visit location question is answered. */
+export const LOCATION_PROMPT_ANSWERED = "location-prompt-answered";
+
+/** On the home page the location question comes first; the cookie banner waits for its answer. */
+function locationPromptPending(): boolean {
+    try {
+        return location.pathname === "/" && !localStorage.getItem("locationPermission");
+    } catch {
+        return false;
+    }
+}
 
 declare global {
     interface Window {
@@ -42,11 +53,17 @@ export default function CookieConsent() {
         window.addEventListener(OPEN_PREFERENCES_EVENT, show);
         try {
             // after mount only: localStorage does not exist during server rendering
-            if (!localStorage.getItem(CONSENT_KEY)) queueMicrotask(show);
+            if (!localStorage.getItem(CONSENT_KEY)) {
+                if (locationPromptPending()) window.addEventListener(LOCATION_PROMPT_ANSWERED, show, { once: true });
+                else queueMicrotask(show);
+            }
         } catch {
             // storage blocked: GA stays off and we do not ask
         }
-        return () => window.removeEventListener(OPEN_PREFERENCES_EVENT, show);
+        return () => {
+            window.removeEventListener(OPEN_PREFERENCES_EVENT, show);
+            window.removeEventListener(LOCATION_PROMPT_ANSWERED, show);
+        };
     }, []);
 
     const answer = (granted: boolean) => {
