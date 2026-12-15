@@ -15,6 +15,9 @@ export interface Pharmacy {
     googleMapsUrl?: string;
     neighborhood?: string | null;
     dutyNote?: string | null;
+    /** ISO 8601 with offset, from the API's duty.starts_at / ends_at */
+    dutyStart?: string | null;
+    dutyEnd?: string | null;
 }
 
 // eczanebul API (https://eczanebul-api.selamet.dev/v1) response shapes
@@ -52,12 +55,6 @@ export interface EzbDutyResponse {
     attribution: string | null;
 }
 
-export interface EzbNearbyResponse {
-    coverage: EzbCoverage;
-    count: number;
-    items: (EzbDutyItem & { distance_m: number })[];
-    attribution: string | null;
-}
 
 export interface City {
     name: string;

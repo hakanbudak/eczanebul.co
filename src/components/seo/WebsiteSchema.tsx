@@ -1,4 +1,6 @@
-const BASE_URL = "https://eczanebul.co";
+import { SITE_URL } from "@/utils/seoHelpers";
+
+const BASE_URL = SITE_URL;
 
 export function WebsiteSchema() {
     const websiteSchema = {

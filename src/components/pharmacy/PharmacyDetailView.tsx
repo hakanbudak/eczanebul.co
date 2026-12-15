@@ -1,6 +1,8 @@
 import Link from "next/link";
 import type { Pharmacy } from "@/types/pharmacy";
 import { pharmacySlug } from "@/utils/seoHelpers";
+import { directionsUrl, dutyHours, formatPhone, isOpenNow } from "@/utils/pharmacyFormat";
+import TrackedLink from "@/components/common/TrackedLink";
 
 interface PharmacyDetailViewProps {
     pharmacy: Pharmacy;
@@ -21,9 +23,9 @@ export default function PharmacyDetailView({
     districtName,
     otherPharmacies,
 }: PharmacyDetailViewProps) {
-    const mapsUrl = pharmacy.location.lat && pharmacy.location.lng
-        ? `https://www.google.com/maps?q=${pharmacy.location.lat},${pharmacy.location.lng}`
-        : pharmacy.googleMapsUrl;
+    const hours = dutyHours(pharmacy);
+    const openNow = isOpenNow(pharmacy);
+    const eventParams = { city: citySlug, district: districtSlug, pharmacy_id: pharmacy.id, source: "detail" as const };
 
     return (
         <div className="min-h-screen bg-dark-900 text-dark-100">
@@ -98,12 +100,34 @@ export default function PharmacyDetailView({
                                 </svg>
                                 <div>
                                     <p className="text-xs text-dark-500 mb-0.5">Telefon</p>
-                                    <a
+                                    <TrackedLink
                                         href={`tel:${pharmacy.phone}`}
+                                        event="call_click"
+                                        params={eventParams}
                                         className="text-sm font-semibold text-primary-400 hover:text-primary-300 transition-colors"
                                     >
-                                        {pharmacy.phone}
-                                    </a>
+                                        {formatPhone(pharmacy.phone)}
+                                    </TrackedLink>
+                                </div>
+                            </div>
+                        )}
+
+                        {hours && (
+                            <div className="px-6 py-4 flex items-center gap-3">
+                                <svg className="w-4 h-4 text-dark-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                </svg>
+                                <div>
+                                    <p className="text-xs text-dark-500 mb-0.5">Nöbet Saatleri</p>
+                                    <p className="text-sm font-semibold text-dark-200">
+                                        {hours}
+                                        {openNow && (
+                                            <span className="inline-flex items-center gap-1 ml-2 text-xs font-bold text-green-400">
+                                                <span className="w-1.5 h-1.5 rounded-full bg-green-400 animate-pulse" />
+                                                Şu an açık
+                                            </span>
+                                        )}
+                                    </p>
                                 </div>
                             </div>
                         )}
@@ -122,21 +146,20 @@ export default function PharmacyDetailView({
                     </div>
 
                     {/* Aksiyon butonları */}
-                    {mapsUrl && (
-                        <div className="px-6 py-4 bg-dark-800/50">
-                            <a
-                                href={mapsUrl}
-                                target="_blank"
-                                rel="noopener noreferrer"
+                    <div className="px-6 py-4 bg-dark-800/50">
+                            <TrackedLink
+                                href={directionsUrl(pharmacy)}
+                                event="directions_click"
+                                params={eventParams}
+                                external
                                 className="flex items-center justify-center gap-2 w-full py-3 rounded-xl bg-primary-600 hover:bg-primary-500 text-white text-sm font-bold transition-colors"
                             >
                                 <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7" />
                                 </svg>
-                                Google Maps'te Aç
-                            </a>
+                                Yol Tarifi Al
+                            </TrackedLink>
                         </div>
-                    )}
                 </div>
 
                 {/* Diğer nöbetçi eczaneler */}
@@ -159,7 +182,7 @@ export default function PharmacyDetailView({
                                         <p className="text-xs text-dark-500 truncate mt-0.5">{p.address}</p>
                                     </div>
                                     {p.phone && (
-                                        <span className="text-xs text-dark-500 shrink-0">{p.phone}</span>
+                                        <span className="text-xs text-dark-500 shrink-0">{formatPhone(p.phone)}</span>
                                     )}
                                 </Link>
                             ))}

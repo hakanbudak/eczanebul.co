@@ -2,6 +2,8 @@
 
 import type { Pharmacy } from "@/types/pharmacy";
 import PharmacyCard from "./PharmacyCard";
+import { formatPhone } from "@/utils/pharmacyFormat";
+import { trackEvent } from "@/utils/analytics";
 
 interface PharmacyListProps {
     pharmacies: Pharmacy[];
@@ -81,11 +83,12 @@ export default function PharmacyList({ pharmacies, isLoading, activePharmacy, on
     }
 
     const handleShareList = () => {
+        trackEvent("share_list_click", { city: citySlug, district: districtSlug, source: "list" });
         const MAX_SHOWN = 5;
         const shown = pharmacies.slice(0, MAX_SHOWN);
 
         const entries = shown.map((p, i) =>
-            `*${i + 1}. ${p.name.toUpperCase()}*\n📞 ${p.phone || "-"}\n📍 ${p.address}`
+            `*${i + 1}. ${p.name.toUpperCase()}*\n📞 ${p.phone ? formatPhone(p.phone) : "-"}\n📍 ${p.address}`
         ).join("\n\n");
 
         const header = districtName
