@@ -1,80 +1,122 @@
-import api from "./api";
-import type { Pharmacy, PharmlushDutyItem, PharmlushResponse } from "@/types/pharmacy";
+import api, { EZB_API_BASE_URL } from "./api";
+import { cities } from "@/data/cities";
+import type { EzbDutyItem, EzbDutyResponse, EzbNearbyResponse, Pharmacy } from "@/types/pharmacy";
 
-function mapDutyItem(item: PharmlushDutyItem): Pharmacy {
-    const p = item.pharmacy;
+/** How long the server keeps one province's API response (seconds). */
+export const DUTY_CACHE_SECONDS = 1800;
+
+// The site's district slugs that differ from the API's (the site's own URLs stay as they are).
+const DISTRICT_ALIASES: Record<string, string> = {
+    "samsun/19mayis": "19-mayis",
+};
+
+const isServer = typeof window === "undefined";
+
+function plateOf(citySlug: string): number {
+    const city = cities.find((c) => c.slug === citySlug);
+    if (!city) throw new Error(`Unknown city: ${citySlug}`);
+    return city.plateCode;
+}
+
+function apiDistrict(citySlug: string, districtSlug: string): string {
+    return DISTRICT_ALIASES[`${citySlug}/${districtSlug}`] ?? districtSlug;
+}
+
+/**
+ * One GET to the eczanebul API.
+ *
+ * On the server: fetch with the token and Next's data cache, so every page of a province shares
+ * one cached response (a failed call throws and is not cached). In the browser: this site's
+ * /v1 route, which adds the token.
+ */
+async function getJson<T>(path: string, params: Record<string, string | number>): Promise<T> {
+    if (!isServer) {
+        const { data } = await api.get<T>(path, { params });
+        return data;
+    }
+    const url = new URL(`${EZB_API_BASE_URL}${path}`);
+    for (const [key, value] of Object.entries(params)) url.searchParams.set(key, String(value));
+    const response = await fetch(url, {
+        headers: { Accept: "application/json", Authorization: `Bearer ${process.env.EZB_API_TOKEN ?? ""}` },
+        next: { revalidate: DUTY_CACHE_SECONDS },
+        signal: AbortSignal.timeout(15000),
+    });
+    if (!response.ok) throw new Error(`eczanebul API ${response.status} for ${path}`);
+    return (await response.json()) as T;
+}
+
+function googleMapsUrl(item: EzbDutyItem): string {
+    const query = item.lat !== null && item.lng !== null ? `${item.lat},${item.lng}` : `${item.name} ${item.address}`;
+    return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`;
+}
+
+function mapItem(item: EzbDutyItem, distanceM?: number): Pharmacy {
     return {
-        id: p.id,
-        name: p.name,
-        district: p.district || "",
-        address: p.address,
-        phone: p.phone,
+        id: item.pharmacy_id,
+        name: item.name,
+        district: item.district?.name || "",
+        address: item.address,
+        phone: item.phone || "",
         phone2: null,
         location: {
-            lat: parseFloat(p.latitude) || 0,
-            lng: parseFloat(p.longitude) || 0,
+            lat: item.lat ?? 0,
+            lng: item.lng ?? 0,
         },
-        googleMapsUrl: p.google_maps_url,
-        neighborhood: p.neighborhood,
-        dutyNote: item.duty_note,
-        distance: p.distance_km ?? undefined,
+        googleMapsUrl: googleMapsUrl(item),
+        neighborhood: item.directions,
+        dutyNote: item.duty?.note ?? null,
+        distance: distanceM !== undefined ? distanceM / 1000 : undefined,
     };
 }
 
-function deduplicateByPhone(items: PharmlushDutyItem[]): PharmlushDutyItem[] {
-    const phoneMap = new Map<string, PharmlushDutyItem>();
+function deduplicateByPhone<T extends EzbDutyItem>(items: T[]): T[] {
+    const phoneMap = new Map<string, T>();
     for (const item of items) {
-        const key = item.pharmacy.phone?.replace(/[\s\-()]/g, "") || String(item.pharmacy.id);
+        const key = item.phone?.replace(/[\s\-()]/g, "") || String(item.pharmacy_id);
         const existing = phoneMap.get(key);
-        if (!existing || (item.pharmacy.address?.length || 0) > (existing.pharmacy.address?.length || 0)) {
+        if (!existing || (item.address?.length || 0) > (existing.address?.length || 0)) {
             phoneMap.set(key, item);
         }
     }
     return Array.from(phoneMap.values());
 }
 
-export async function fetchOnDutyPharmacies(
-    citySlug: string,
-    districtSlug?: string,
-    coords?: { lat: number; lng: number; radiusKm?: number },
-    maxPages?: number
-): Promise<Pharmacy[]> {
-    const params: Record<string, string | number> = {
-        province: citySlug,
-        limit: 100,
-    };
-    if (districtSlug) params.district = districtSlug;
-    if (coords) {
-        params.lat = coords.lat;
-        params.lng = coords.lng;
-        if (coords.radiusKm) params.radius_km = coords.radiusKm;
-    }
-
-    const allItems: PharmlushDutyItem[] = [];
-    let page = 1;
-    let hasMore = true;
-
-    while (hasMore) {
-        params.page = page;
-        const { data } = await api.get<PharmlushResponse>("/v1/duty-pharmacies/", { params });
-        allItems.push(...data.results);
-        hasMore = data.next !== null && page < (maxPages ?? 10);
-        page++;
-    }
-
-    const deduped = deduplicateByPhone(allItems);
-    return deduped.map(mapDutyItem);
+/** Today's date in Istanbul as YYYY-MM-DD. */
+function istanbulToday(): string {
+    return new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Istanbul" }).format(new Date());
 }
 
-export async function fetchNearbyPharmacies(
-    lat: number,
-    lng: number,
-    radiusKm: number = 5
-): Promise<Pharmacy[]> {
-    const { data } = await api.get<PharmlushDutyItem[]>("/v1/duty-pharmacies/nearby/", {
-        params: { lat, lng, radius_km: radiusKm },
-    });
+async function dutyItems(plate: number, district: string | undefined, date?: string): Promise<EzbDutyItem[]> {
+    const params: Record<string, string | number> = { province: plate };
+    if (date) params.date = date;
+    if (district && !isServer) params.district = district;
+    const data = await getJson<EzbDutyResponse>("/v1/duty-pharmacies", params);
+    // the server asks for the whole province (one cached response per province) and filters here
+    return district && isServer ? data.items.filter((item) => item.district?.slug === district) : data.items;
+}
 
-    const deduped = deduplicateByPhone(data);
-    return deduped.map(mapDutyItem);
+/**
+ * The duty pharmacies of a city (optionally one district).
+ *
+ * First the pharmacies on duty right now; in the daytime that list is usually empty (every
+ * pharmacy is open), so then today's roster: the duties that start today.
+ */
+export async function fetchOnDutyPharmacies(citySlug: string, districtSlug?: string): Promise<Pharmacy[]> {
+    const plate = plateOf(citySlug);
+    const district = districtSlug ? apiDistrict(citySlug, districtSlug) : undefined;
+
+    let items = await dutyItems(plate, district);
+    if (items.length === 0) items = await dutyItems(plate, district, istanbulToday());
+    return deduplicateByPhone(items).map((item) => mapItem(item));
+}
+
+/** The pharmacies on duty now nearest to a point, nearest first. */
+export async function fetchNearbyPharmacies(lat: number, lng: number, radiusKm: number = 5): Promise<Pharmacy[]> {
+    const data = await getJson<EzbNearbyResponse>("/v1/duty-pharmacies/nearby", {
+        lat,
+        lng,
+        radius_km: radiusKm,
+        limit: 50,
+    });
+    return deduplicateByPhone(data.items).map((item) => mapItem(item, item.distance_m));
 }

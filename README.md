@@ -23,7 +23,7 @@ A modern, location-based web application that displays on-duty pharmacies across
 | Server State | React Query |
 | HTTP | Axios |
 | Maps | Leaflet |
-| API | Pharmlush API |
+| API | eczanebul API (https://eczanebul-api.selamet.dev) |
 
 ## 📁 Project Structure
 
@@ -65,7 +65,7 @@ npm run dev
 
 | Variable | Description |
 |---|---|
-| `PHARMLUSH_API_TOKEN` | Pharmlush API Bearer token |
+| `EZB_API_TOKEN` | eczanebul API token (`ezb_...`), server-side only |
 
 ## 📦 Build
 

@@ -151,11 +151,7 @@ export default function HomeView({
                     setSelectedDistrictSlug(detectedDistrict.slug);
                     setSelectedDistrictName(detectedDistrict.name);
                 }
-                const data = await fetchOnDutyPharmacies(
-                    nearest.slug,
-                    undefined,
-                    { lat: coords.lat, lng: coords.lng, radiusKm: 5 }
-                );
+                const data = await fetchOnDutyPharmacies(nearest.slug);
                 setPharmacies(sortByDistance(coords, data));
                 // Büyük şehir + ilçe tespit edilemedi → "İlçe Seçin" göster
             } catch {
