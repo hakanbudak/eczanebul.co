@@ -29,8 +29,9 @@ export function useGeolocation() {
                     setLocationStatus("granted");
                     resolve(coords);
                 },
-                () => {
-                    setLocationStatus("denied");
+                (error) => {
+                    // a refused permission is "denied"; no fix or a timeout is "unavailable"
+                    setLocationStatus(error.code === error.PERMISSION_DENIED ? "denied" : "unavailable");
                     resolve(null);
                 },
                 { timeout: 10000, enableHighAccuracy: true }

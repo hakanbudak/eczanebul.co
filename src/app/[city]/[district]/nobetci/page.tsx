@@ -5,7 +5,7 @@ import { fetchOnDutyPharmacies } from "@/services/pharmacyService";
 import HomeView from "@/components/pharmacy/HomeView";
 import { notFound } from "next/navigation";
 import type { City, Pharmacy } from "@/types/pharmacy";
-import { generateCanonicalUrl } from "@/utils/seoHelpers";
+import { generateCanonicalUrl, OG_IMAGE } from "@/utils/seoHelpers";
 import { PharmacySchema } from "@/components/seo/PharmacySchema";
 import { BreadcrumbJsonLd } from "@/components/seo/BreadcrumbJsonLd";
 import { FaqJsonLd, buildDistrictFaqs } from "@/components/seo/FaqJsonLd";
@@ -54,6 +54,7 @@ export async function generateMetadata({ params }: DistrictPageProps): Promise<M
         ],
         alternates: { canonical: canonicalUrl },
         openGraph: {
+            images: [OG_IMAGE],
             title: `${district.name} Nöbetçi Eczaneleri - Haritalı Liste`,
             description,
             url: canonicalUrl,

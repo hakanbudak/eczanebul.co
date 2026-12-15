@@ -5,7 +5,7 @@ import { BreadcrumbJsonLd } from "@/components/seo/BreadcrumbJsonLd";
 import SeoFooterMessage from "@/components/seo/SeoFooterMessage";
 import { CityLinksGrid } from "@/components/seo/CityLinksGrid";
 import { WebsiteSchema } from "@/components/seo/WebsiteSchema";
-import { generateCanonicalUrl } from "@/utils/seoHelpers";
+import { generateCanonicalUrl, OG_IMAGE } from "@/utils/seoHelpers";
 
 export const revalidate = 43200;
 
@@ -17,6 +17,7 @@ export const metadata: Metadata = {
     canonical: generateCanonicalUrl("/"),
   },
   openGraph: {
+            images: [OG_IMAGE],
     title: "Nöbetçi Eczane Haritası — En Yakın Nöbetçi Eczaneler",
     description: "Türkiye'nin her yerinden en güncel nöbetçi eczane listesi. Harita üzerinden nöbetçi eczaneleri bulun.",
     url: generateCanonicalUrl("/"),

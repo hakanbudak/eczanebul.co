@@ -1,10 +1,10 @@
 import { cache } from "react";
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import { cities } from "@/data/cities";
 import type { City } from "@/types/pharmacy";
-import { fetchOnDutyPharmacies } from "@/services/pharmacyService";
-import { parsePharmacyId, pharmacySlug, generateCanonicalUrl } from "@/utils/seoHelpers";
+import { fetchOnDutyPharmacies, fetchPharmacy } from "@/services/pharmacyService";
+import { parsePharmacyId, pharmacySlug, generateCanonicalUrl, OG_IMAGE } from "@/utils/seoHelpers";
 import { BreadcrumbJsonLd } from "@/components/seo/BreadcrumbJsonLd";
 import PharmacyDetailView from "@/components/pharmacy/PharmacyDetailView";
 
@@ -61,6 +61,7 @@ export async function generateMetadata({ params }: PharmacyPageProps): Promise<M
         ],
         alternates: { canonical: canonicalUrl },
         openGraph: {
+            images: [OG_IMAGE],
             title: `${pharmacy.name} — ${district.name} Nöbetçi Eczane`,
             description,
             url: canonicalUrl,
@@ -87,21 +88,32 @@ export default async function PharmacyPage({ params }: PharmacyPageProps) {
     const allPharmacies = await getDistrictPharmacies(cityParam, districtParam);
     const pharmacy = allPharmacies.find((p) => p.id === pharmacyId);
 
-    // Eczane bugün nöbetçi değil — ilçedeki nöbetçileri göster, 404 verme
     const isOnDuty = !!pharmacy;
     const otherPharmacies = allPharmacies.filter((p) => p.id !== pharmacyId);
 
-    // Nöbetçi değilse de bir şeyler göstermek için en az isim lazım
-    if (!pharmacy && otherPharmacies.length === 0) notFound();
+    // Not on duty today: look the id up. An unknown id (an old link) goes to the district's
+    // list; a pharmacy of another district goes to its own page.
+    let displayPharmacy = pharmacy;
+    if (!displayPharmacy) {
+        let known = null;
+        try {
+            known = await fetchPharmacy(pharmacyId);
+        } catch {
+            known = null;
+        }
+        if (!known) {
+            if (otherPharmacies.length === 0) notFound();
+            permanentRedirect(`/${cityParam}/${districtParam}/nobetci`);
+        }
+        if (known.districtSlug && known.districtSlug !== districtParam && city.districts.some((d) => d.slug === known.districtSlug)) {
+            permanentRedirect(`/${cityParam}/${known.districtSlug}/${pharmacySlug(known.name, pharmacyId)}`);
+        }
+        displayPharmacy = known;
+    }
 
-    const displayPharmacy = pharmacy ?? {
-        id: pharmacyId,
-        name: pharmacyParam.replace(/-\d+$/, "").replace(/-/g, " "),
-        address: `${district.name}, ${city.name}`,
-        district: district.name,
-        phone: "",
-        location: { lat: 0, lng: 0 },
-    };
+    // one URL per pharmacy: a stale or hand-typed name part redirects to the current one
+    const expectedSlug = pharmacySlug(displayPharmacy.name, pharmacyId);
+    if (pharmacyParam !== expectedSlug) permanentRedirect(`/${cityParam}/${districtParam}/${expectedSlug}`);
 
     // MedicalBusiness JSON-LD
     const medicalBusinessSchema = pharmacy ? {

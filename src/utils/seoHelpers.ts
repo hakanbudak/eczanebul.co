@@ -13,8 +13,9 @@ export const citySlug = (name: string): string => {
 };
 
 export const pharmacySlug = (name: string, id: number): string => {
+    // Turkish lower-casing: 'İ' -> 'i' and 'I' -> 'ı' (plain toLowerCase leaves a combining dot after 'i')
     const nameSlug = name
-        .toLowerCase()
+        .toLocaleLowerCase('tr-TR')
         .replace(/ğ/g, 'g')
         .replace(/ü/g, 'u')
         .replace(/ş/g, 's')
@@ -40,3 +41,6 @@ export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || 'https://www.eczane
 export const generateCanonicalUrl = (path: string): string => {
     return `${SITE_URL}${path.startsWith('/') ? path : `/${path}`}`;
 };
+
+/** The site's link preview (app/opengraph-image.tsx); a page that sets openGraph must list it again. */
+export const OG_IMAGE = { url: "/opengraph-image", width: 1200, height: 630, alt: "Nöbetçi Eczane — eczanebul.co" };
