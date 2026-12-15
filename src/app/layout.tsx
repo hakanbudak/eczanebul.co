@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Inter } from "next/font/google";
+import { Geist } from "next/font/google";
 import "./globals.css";
 import Providers from "@/components/common/Providers";
 import { SITE_URL } from "@/utils/seoHelpers";
@@ -14,7 +14,8 @@ gtag('consent','update',{analytics_storage:'granted'});
 var s=document.createElement('script');s.async=true;s.src='https://www.googletagmanager.com/gtag/js?id=${GA_ID}';document.head.appendChild(s);};
 try{if(localStorage.getItem('cookieConsent')==='granted')window.__loadGa();}catch(e){}`;
 
-const inter = Inter({ subsets: ["latin"] });
+// latin-ext carries the Turkish letters (ş, ğ, ı, İ)
+const geist = Geist({ subsets: ["latin", "latin-ext"], variable: "--font-geist" });
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -56,14 +57,14 @@ export const viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="tr">
+    <html lang="tr" className={geist.variable}>
       <head>
         <script async src="https://w.appzi.io/w.js?token=nIKkb"></script>
         {/* Google Analytics runs only after consent (components/common/CookieConsent.tsx):
             events queue in dataLayer, and the library is fetched by __loadGa once accepted. */}
         <script dangerouslySetInnerHTML={{ __html: GA_BOOTSTRAP }} />
       </head>
-      <body className={inter.className}>
+      <body className={geist.className}>
         <Providers>{children}</Providers>
         <CookieConsent />
       </body>

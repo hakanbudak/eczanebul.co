@@ -54,7 +54,7 @@ export default function PharmacyList({ pharmacies, isLoading, activePharmacy, on
             }
             return (
                 <div className="flex flex-col items-center justify-center p-4 lg:p-8 text-center min-h-[220px]">
-                    <h3 className="text-lg lg:text-xl font-bold text-dark-100 mb-2">İlçe Seçin</h3>
+                    <h3 className="text-lg lg:text-xl font-semibold text-dark-100 mb-2">İlçe Seçin</h3>
                     <p className="text-xs lg:text-base text-dark-400 max-w-[300px]">
                         Bu şehirde hızlı sonuç için yukarıdan bir ilçe seçin.
                     </p>
@@ -68,7 +68,7 @@ export default function PharmacyList({ pharmacies, isLoading, activePharmacy, on
                     <span className="text-3xl lg:text-4xl relative z-10 animate-bounce">📍</span>
                     <div className="absolute inset-0 bg-primary-500/20 rounded-2xl animate-ping opacity-75" style={{ animationDuration: '3s' }}></div>
                 </div>
-                <h3 className="text-lg lg:text-xl font-bold text-dark-100 mb-2">Sana En Yakın Nöbetçi Eczaneler</h3>
+                <h3 className="text-lg lg:text-xl font-semibold text-dark-100 mb-2">Sana En Yakın Nöbetçi Eczaneler</h3>
                 <p className="text-xs lg:text-base text-dark-400 mb-6 lg:mb-8 max-w-[300px]">
                     Acil nöbetçi eczaneleri görmek için konum erişimine izin verin veya yukarıdan şehrinizi seçin.
                 </p>
@@ -121,7 +121,7 @@ export default function PharmacyList({ pharmacies, isLoading, activePharmacy, on
         <div>
             <div className="sticky top-0 z-10 flex items-end justify-between gap-3 px-1 pt-1 pb-3 mb-1 bg-dark-900">
                 <div className="min-w-0 flex flex-col gap-1">
-                    <h2 className="m-0 text-[17px] leading-tight font-extrabold tracking-tight text-[#E7EDF7]">
+                    <h2 className="m-0 text-[17px] leading-tight font-semibold tracking-tight text-[#E7EDF7]">
                         {districtName ? `${locative(districtName)} ${pharmacies.length} nöbetçi eczane` : `${pharmacies.length} nöbetçi eczane`}
                     </h2>
                     {sortedByDistance && <p className="m-0 text-xs text-[#8B9AB3]">Yakından uzağa sıralı</p>}
@@ -129,7 +129,7 @@ export default function PharmacyList({ pharmacies, isLoading, activePharmacy, on
                 <button
                     onClick={handleShareList}
                     aria-label="Listeyi paylaş"
-                    className="shrink-0 h-9 px-3 rounded-xl bg-[#13213A] border border-[#22304A] hover:border-[#2E3E5E] text-[#C9D5E8] text-[13px] font-bold flex items-center gap-[7px] active:scale-95 transition-all"
+                    className="shrink-0 h-9 px-3 rounded-xl bg-[#13213A] border border-[#22304A] hover:border-[#2E3E5E] text-[#C9D5E8] text-[13px] font-semibold flex items-center gap-[7px] active:scale-95 transition-all"
                 >
                     <svg className="w-4 h-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24" aria-hidden>
                         <path d="M12 3v12" /><path d="M7 8l5-5 5 5" /><path d="M5 13v6a2 2 0 002 2h10a2 2 0 002-2v-6" />
@@ -173,7 +173,7 @@ function DistrictPicker({ cityName, districts, onPick }: {
 
     return (
         <div className="py-3 px-1">
-            <h3 className="text-sm font-bold text-dark-100">{cityName} — ilçenizi seçin</h3>
+            <h3 className="text-sm font-semibold text-dark-100">{cityName} — ilçenizi seçin</h3>
             <p className="text-[11px] text-dark-400 mt-0.5 mb-3">
                 {cityName} büyük bir il; nöbetçi eczaneleri ilçe ilçe listeliyoruz.
             </p>
