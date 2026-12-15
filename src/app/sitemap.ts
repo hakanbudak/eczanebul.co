@@ -16,6 +16,12 @@ export default function sitemap(): MetadataRoute.Sitemap {
             changeFrequency: "daily",
             priority: 1,
         },
+        {
+            url: generateCanonicalUrl("/gizlilik"),
+            lastModified: today,
+            changeFrequency: "yearly",
+            priority: 0.1,
+        },
     ];
 
     for (const city of cities) {

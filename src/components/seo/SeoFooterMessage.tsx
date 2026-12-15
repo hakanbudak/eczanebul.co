@@ -1,5 +1,6 @@
 import Link from "next/link";
 import React from "react";
+import FooterLinks from "@/components/common/FooterLinks";
 
 interface SeoFooterMessageProps {
     cityName?: string;
@@ -98,9 +99,12 @@ export default function SeoFooterMessage({
                 </p>
 
                 <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6 pt-10 mt-10 border-t border-dark-800">
-                    <p className="text-xs text-dark-500 font-medium">
-                        &copy; {new Date().getFullYear()} EczaneBul.co - Türkiye'nin En Hızlı Nöbetçi Eczane Sistemi.
-                    </p>
+                    <div className="space-y-3">
+                        <p className="text-xs text-dark-500 font-medium">
+                            &copy; {new Date().getFullYear()} EczaneBul.co - Türkiye'nin En Hızlı Nöbetçi Eczane Sistemi.
+                        </p>
+                        <FooterLinks />
+                    </div>
                     <div className="flex items-center gap-6">
                         <a href="https://twitter.com/eczanebul" target="_blank" rel="noopener nofollow" className="text-dark-400 hover:text-primary-400 transition-all hover:scale-110 p-2 lg:p-0" aria-label="Twitter">
                             <svg className="w-6 h-6" fill="currentColor" viewBox="0 0 24 24"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" /></svg>

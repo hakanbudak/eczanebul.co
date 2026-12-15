@@ -3,6 +3,7 @@ import type { Pharmacy } from "@/types/pharmacy";
 import { pharmacySlug } from "@/utils/seoHelpers";
 import { directionsUrl, dutyHours, formatPhone, isOpenNow } from "@/utils/pharmacyFormat";
 import TrackedLink from "@/components/common/TrackedLink";
+import FooterLinks from "@/components/common/FooterLinks";
 
 interface PharmacyDetailViewProps {
     pharmacy: Pharmacy;
@@ -221,6 +222,8 @@ export default function PharmacyDetailView({
                         {" "}sayfalarından tüm güncel listeye ulaşabilirsiniz.
                     </p>
                 </section>
+
+                <FooterLinks className="pt-4 border-t border-dark-800" />
             </main>
         </div>
     );

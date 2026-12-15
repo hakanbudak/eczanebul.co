@@ -18,6 +18,8 @@ export interface Pharmacy {
     /** ISO 8601 with offset, from the API's duty.starts_at / ends_at */
     dutyStart?: string | null;
     dutyEnd?: string | null;
+    /** set by fetchPharmacy: the district the pharmacy belongs to */
+    districtSlug?: string | null;
 }
 
 // eczanebul API (https://eczanebul-api.selamet.dev/v1) response shapes
@@ -39,6 +41,11 @@ export interface EzbDutyItem {
         ends_at: string;
         note: string | null;
     };
+}
+
+/** GET /v1/pharmacies/{id}: the pharmacy with up to 5 recent and coming duties. */
+export interface EzbPharmacyDetail extends Omit<EzbDutyItem, "duty"> {
+    duties: EzbDutyItem["duty"][];
 }
 
 export type EzbCoverage = "complete" | "partial" | "missing";

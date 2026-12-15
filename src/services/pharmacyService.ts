@@ -1,6 +1,6 @@
 import api, { EZB_API_BASE_URL } from "./api";
 import { cities } from "@/data/cities";
-import type { EzbDutyItem, EzbDutyResponse, Pharmacy } from "@/types/pharmacy";
+import type { EzbDutyItem, EzbDutyResponse, EzbPharmacyDetail, Pharmacy } from "@/types/pharmacy";
 
 /** How long the server keeps one province's API response (seconds). */
 export const DUTY_CACHE_SECONDS = 1800;
@@ -45,15 +45,27 @@ async function getJson<T>(path: string, params: Record<string, string | number>)
     return (await response.json()) as T;
 }
 
-function googleMapsUrl(item: EzbDutyItem): string {
+function googleMapsUrl(item: Pick<EzbDutyItem, "name" | "address" | "lat" | "lng">): string {
     const query = item.lat !== null && item.lng !== null ? `${item.lat},${item.lng}` : `${item.name} ${item.address}`;
     return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`;
 }
 
-function mapItem(item: EzbDutyItem): Pharmacy {
+/**
+ * Source data spells some names in capitals ("ANIK ECZANESİ") next to "Esat Eczanesi".
+ * A name written wholly in capitals is title-cased with Turkish rules; others stay as given.
+ */
+export function displayName(name: string): string {
+    const trimmed = name.trim();
+    if (trimmed !== trimmed.toLocaleUpperCase("tr-TR") || trimmed === trimmed.toLocaleLowerCase("tr-TR")) return trimmed;
+    return trimmed
+        .toLocaleLowerCase("tr-TR")
+        .replace(/(^|[\s(\-/.])(\p{L})/gu, (_, sep: string, ch: string) => sep + ch.toLocaleUpperCase("tr-TR"));
+}
+
+function mapItem(item: Omit<EzbDutyItem, "duty"> & { duty: EzbDutyItem["duty"] | null }): Pharmacy {
     return {
         id: item.pharmacy_id,
-        name: item.name,
+        name: displayName(item.name),
         district: item.district?.name || "",
         address: item.address,
         phone: item.phone || "",
@@ -109,4 +121,20 @@ export async function fetchOnDutyPharmacies(citySlug: string, districtSlug?: str
     let items = await dutyItems(plate, district);
     if (items.length === 0) items = await dutyItems(plate, district, istanbulToday());
     return deduplicateByPhone(items).map(mapItem);
+}
+
+/**
+ * One pharmacy by id (server only), with its current or next duty when it has one;
+ * null when the API does not know the id (an old link, for example).
+ */
+export async function fetchPharmacy(id: number): Promise<Pharmacy | null> {
+    try {
+        const item = await getJson<EzbPharmacyDetail>(`/v1/pharmacies/${id}`, {});
+        const now = Date.now();
+        const duty = item.duties.find((d) => new Date(d.ends_at).getTime() > now) ?? null;
+        return { ...mapItem({ ...item, duty }), districtSlug: item.district?.slug ?? null };
+    } catch (error) {
+        if (error instanceof Error && error.message.startsWith("eczanebul API 404")) return null;
+        throw error;
+    }
 }

@@ -3,6 +3,16 @@ import { Inter } from "next/font/google";
 import "./globals.css";
 import Providers from "@/components/common/Providers";
 import { SITE_URL } from "@/utils/seoHelpers";
+import CookieConsent from "@/components/common/CookieConsent";
+
+const GA_ID = "G-NFJXFWQFN6";
+const GA_BOOTSTRAP = `window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}
+gtag('consent','default',{analytics_storage:'denied',ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied'});
+gtag('js',new Date());gtag('config','${GA_ID}');
+window.__loadGa=function(){if(window.__gaLoaded)return;window.__gaLoaded=true;
+gtag('consent','update',{analytics_storage:'granted'});
+var s=document.createElement('script');s.async=true;s.src='https://www.googletagmanager.com/gtag/js?id=${GA_ID}';document.head.appendChild(s);};
+try{if(localStorage.getItem('cookieConsent')==='granted')window.__loadGa();}catch(e){}`;
 
 const inter = Inter({ subsets: ["latin"] });
 
@@ -30,7 +40,6 @@ export const metadata: Metadata = {
     description: "Türkiye genelinde bugün nöbetçi eczaneleri harita üzerinde bulun.",
     url: SITE_URL,
     siteName: "Nöbetçi Eczane",
-    images: [{ url: '/og-image.jpg', width: 1200, height: 630 }],
     locale: "tr_TR",
     type: "website",
   },
@@ -50,11 +59,13 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="tr">
       <head>
         <script async src="https://w.appzi.io/w.js?token=nIKkb"></script>
-        <script async src="https://www.googletagmanager.com/gtag/js?id=G-NFJXFWQFN6"></script>
-        <script dangerouslySetInnerHTML={{ __html: `window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-NFJXFWQFN6');` }} />
+        {/* Google Analytics runs only after consent (components/common/CookieConsent.tsx):
+            events queue in dataLayer, and the library is fetched by __loadGa once accepted. */}
+        <script dangerouslySetInnerHTML={{ __html: GA_BOOTSTRAP }} />
       </head>
       <body className={inter.className}>
         <Providers>{children}</Providers>
+        <CookieConsent />
       </body>
     </html>
   );

@@ -9,6 +9,8 @@ import PharmacyList from "@/components/pharmacy/PharmacyList";
 import CitySelector from "@/components/location/CitySelector";
 import { useGeolocation } from "@/hooks/useGeolocation";
 import { fetchOnDutyPharmacies } from "@/services/pharmacyService";
+import { cityFromIp } from "@/services/geoService";
+import { usePharmacyStore } from "@/store/pharmacyStore";
 import { findNearestCity, detectDistrictFromCoords } from "@/utils/reverseGeocode";
 import { calculateDistance } from "@/utils/distance";
 import type { Pharmacy, Coordinates } from "@/types/pharmacy";
@@ -42,6 +44,8 @@ export default function HomeView({
     const [pharmacies, setPharmacies] = useState<Pharmacy[]>(initialPharmacies);
     const [isLoading, setIsLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
+    // a non-error message about location (why we show the city we show)
+    const [notice, setNotice] = useState<string | null>(null);
     const [activePharmacy, setActivePharmacy] = useState<Pharmacy | null>(null);
     const [isListVisible, setIsListVisible] = useState(true);
     const [isSeoVisible, setIsSeoVisible] = useState(false);
@@ -70,6 +74,10 @@ export default function HomeView({
     const translateAtDragStart = useRef(0);
     const velocityHistory = useRef<Array<{ t: number; y: number }>>([]);
     const shouldAutoFocusUserRef = useRef(false);
+    // set below, once handleCityChange exists: picks a city from the IP when there is no location
+    const ipFallbackRef = useRef<(reason: "denied" | "unavailable" | "declined", quiet?: boolean) => void>(() => {});
+    const selectedCityRef = useRef(selectedCitySlug);
+    selectedCityRef.current = selectedCitySlug;
 
     const getCollapsedTranslate = useCallback((height: number) => {
         return Math.round(height * 0.85 - 280);
@@ -103,6 +111,8 @@ export default function HomeView({
             setShowLocationModal(true);
         } else if (permissionStatus === "granted") {
             handleLocationRequest(true);
+        } else {
+            ipFallbackRef.current("declined");
         }
     }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -131,6 +141,7 @@ export default function HomeView({
 
             const nearest = findNearestCity(coords.lat, coords.lng);
 
+            setNotice(null);
             setDetectedCityName(nearest.name);
             setSelectedCityName(nearest.name);
             setSelectedCitySlug(nearest.slug);
@@ -159,6 +170,9 @@ export default function HomeView({
             }
 
             if (!silent) setIsLoading(false);
+        } else {
+            const reason = usePharmacyStore.getState().locationStatus === "denied" ? "denied" : "unavailable";
+            ipFallbackRef.current(reason, silent);
         }
     }, [getCollapsedTranslate, requestLocation]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -179,6 +193,7 @@ export default function HomeView({
         setDetectedCityName("");
         setActivePharmacy(null);
         setError(null);
+        setNotice(null);
 
         if (LARGE_CITY_SLUGS.has(citySlug)) {
             setPharmacies([]);
@@ -208,7 +223,26 @@ export default function HomeView({
         }, 150);
     }, [coordinates]); // eslint-disable-line react-hooks/exhaustive-deps
 
+    ipFallbackRef.current = async (reason, quiet = false) => {
+        const prefix = reason === "denied" ? "Konum izni verilmedi." : reason === "unavailable" ? "Konumunuz alınamadı." : "";
+        if (selectedCityRef.current) {
+            if (!quiet && prefix) setNotice(`${prefix} Listeden il ve ilçe seçebilirsiniz.`);
+            return;
+        }
+        const city = await cityFromIp();
+        if (city && !selectedCityRef.current) {
+            await handleCityChange(city.name, city.slug);
+            if (!quiet) {
+                const next = LARGE_CITY_SLUGS.has(city.slug) ? "ilçenizi seçin" : "farklıysa il ve ilçeyi değiştirebilirsiniz";
+                setNotice(`${prefix} Bağlantınıza göre ${city.name} gösteriliyor; ${next}.`.trim());
+            }
+        } else if (!quiet && prefix) {
+            setNotice(`${prefix} Listeden il ve ilçe seçin.`);
+        }
+    };
+
     const handleDistrictChange = useCallback(async (districtName: string, districtSlug: string) => {
+        setNotice(null);
         setSelectedDistrictSlug(districtSlug);
         setSelectedDistrictName(districtName);
         setActivePharmacy(null);
@@ -251,6 +285,8 @@ export default function HomeView({
         try {
             localStorage.setItem("locationPermission", "denied");
         } catch { }
+
+        ipFallbackRef.current("declined");
     }, []);
 
     const handleCityClear = useCallback(() => {
@@ -365,7 +401,8 @@ export default function HomeView({
                 <LocationPermissionModal onAllow={handleInitialLocationAllow} onDeny={handleInitialLocationDeny} />
             )}
 
-            <LocationBanner status={status} onRequest={handleLocationRequest} />
+            {/* one location prompt at a time: the banner waits until the modal is answered */}
+            {!showLocationModal && <LocationBanner status={status} onRequest={handleLocationRequest} />}
 
             <Header
                 cityName={displayCityName}
@@ -465,6 +502,8 @@ export default function HomeView({
                                 </div>
                             )}
 
+                            {notice && <LocationNotice text={notice} onClose={() => setNotice(null)} className="mx-4 mt-3" />}
+
                             <div className="flex-1 overflow-y-auto p-4 min-h-0 overscroll-contain bg-dark-900">
                                 <PharmacyList
                                     pharmacies={pharmacies}
@@ -555,6 +594,8 @@ export default function HomeView({
                             </div>
                         )}
 
+                        {notice && <LocationNotice text={notice} onClose={() => setNotice(null)} className="mx-4 mt-3" />}
+
                         <div className="flex-1 overflow-y-auto px-4 pb-4 min-h-0 overscroll-contain" style={{ touchAction: "pan-y" }}>
                             <PharmacyList
                                 pharmacies={pharmacies}
@@ -577,7 +618,7 @@ export default function HomeView({
                         onClick={() => setIsSeoVisible(!isSeoVisible)}
                         className="w-full py-2.5 flex items-center justify-center gap-2 text-[11px] lg:text-xs font-semibold text-dark-400 hover:text-dark-200 bg-dark-800/30 hover:bg-dark-800 transition-colors"
                     >
-                        <span>{isSeoVisible ? "Şehir Bilgilerini Gizle" : "Şehir Hakkında SEO Bilgilerini Göster"}</span>
+                        <span>{isSeoVisible ? "Bilgileri Gizle" : `${displayCityName || "Türkiye"} Nöbetçi Eczaneleri Hakkında`}</span>
                         <svg className={`w-3.5 h-3.5 transition-transform duration-300 ${isSeoVisible ? "rotate-180" : ""}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M19 9l-7 7-7-7" />
                         </svg>
@@ -594,6 +635,19 @@ export default function HomeView({
                     />
                 </div>
             </div>
+        </div>
+    );
+}
+
+function LocationNotice({ text, onClose, className = "" }: { text: string; onClose: () => void; className?: string }) {
+    return (
+        <div role="status" className={`flex items-start gap-2 bg-amber-950/40 text-amber-300 text-xs rounded-lg px-3 py-2.5 border border-amber-700/30 shrink-0 ${className}`}>
+            <span className="flex-1 leading-snug">{text}</span>
+            <button onClick={onClose} aria-label="Kapat" className="text-amber-400/70 hover:text-amber-200 shrink-0">
+                <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+            </button>
         </div>
     );
 }
