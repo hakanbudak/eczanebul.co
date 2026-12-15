@@ -2,7 +2,7 @@
 
 import type { Pharmacy } from "@/types/pharmacy";
 import PharmacyCard from "./PharmacyCard";
-import { formatPhone } from "@/utils/pharmacyFormat";
+import { formatPhone, locative } from "@/utils/pharmacyFormat";
 import { trackEvent } from "@/utils/analytics";
 import { cities } from "@/data/cities";
 import { useState } from "react";
@@ -26,7 +26,7 @@ interface PharmacyListProps {
 export default function PharmacyList({ pharmacies, isLoading, activePharmacy, onSelect, onRequestLocation, districtRequired, districtName, citySlug, districtSlug, onDistrictPick, footer }: PharmacyListProps) {
     if (isLoading) {
         return (
-            <div className="flex flex-col gap-2.5 p-1">
+            <div className="flex flex-col gap-3 p-1">
                 {Array.from({ length: 6 }).map((_, i) => (
                     <div key={i} className="bg-dark-800 border border-dark-700/50 rounded-xl p-4">
                         <div className="flex items-start gap-3 mb-3">
@@ -89,6 +89,8 @@ export default function PharmacyList({ pharmacies, isLoading, activePharmacy, on
         );
     }
 
+    const sortedByDistance = pharmacies.some((p) => p.distance != null);
+
     const handleShareList = () => {
         trackEvent("share_list_click", { city: citySlug, district: districtSlug, source: "list" });
         const MAX_SHOWN = 5;
@@ -117,17 +119,22 @@ export default function PharmacyList({ pharmacies, isLoading, activePharmacy, on
 
     return (
         <div>
-            <div className="sticky z-10 flex items-center justify-between px-1 py-2 mb-1 bg-dark-900 border-b border-dark-700/40">
-                <span className="text-[11px] text-dark-400">{pharmacies.length} nöbetçi eczane</span>
+            <div className="sticky top-0 z-10 flex items-end justify-between gap-3 px-1 pt-1 pb-3 mb-1 bg-dark-900">
+                <div className="min-w-0 flex flex-col gap-1">
+                    <h2 className="m-0 text-[19px] leading-tight font-extrabold tracking-tight text-[#E7EDF7]">
+                        {districtName ? `${locative(districtName)} ${pharmacies.length} nöbetçi eczane` : `${pharmacies.length} nöbetçi eczane`}
+                    </h2>
+                    {sortedByDistance && <p className="m-0 text-[13px] text-[#8B9AB3]">Yakından uzağa sıralı</p>}
+                </div>
                 <button
                     onClick={handleShareList}
-                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-bold text-white transition-all hover:brightness-110 active:scale-95 shadow-sm"
-                    style={{ background: "linear-gradient(135deg, #25D366 0%, #128C7E 100%)" }}
+                    aria-label="Listeyi paylaş"
+                    className="shrink-0 h-10 px-3 rounded-xl bg-[#13213A] border border-[#22304A] hover:border-[#2E3E5E] text-[#C9D5E8] text-[13px] font-bold flex items-center gap-[7px] active:scale-95 transition-all"
                 >
-                    <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="currentColor">
-                        <path d="M12 2C6.477 2 2 6.477 2 12c0 1.89.525 3.66 1.438 5.168L2 22l4.978-1.413A9.953 9.953 0 0012 22c5.523 0 10-4.477 10-10S17.523 2 12 2zm4.93 13.643c-.207.581-1.22 1.113-1.676 1.176-.456.063-.883.302-2.97-.618-2.52-1.115-4.14-3.668-4.265-3.836-.127-.168-1.03-1.37-1.03-2.613 0-1.243.65-1.855.88-2.11.23-.254.5-.318.667-.318.166 0 .333 0 .48.009.153.008.36-.058.563.43.207.5.703 1.724.764 1.85.062.127.103.276.02.444-.082.168-.124.272-.248.42-.124.147-.26.328-.372.44-.124.124-.253.258-.109.506.145.248.644 1.063 1.382 1.721.951.847 1.753 1.11 2.001 1.234.249.124.394.104.54-.062.145-.166.622-.727.788-.977.166-.249.332-.207.56-.124.229.082 1.452.684 1.7.808.248.124.414.186.476.29.062.103.062.597-.145 1.178z"/>
+                    <svg className="w-4 h-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24" aria-hidden>
+                        <path d="M12 3v12" /><path d="M7 8l5-5 5 5" /><path d="M5 13v6a2 2 0 002 2h10a2 2 0 002-2v-6" />
                     </svg>
-                    Listeyi Paylaş
+                    <span className="hidden sm:inline">Listeyi paylaş</span>
                 </button>
             </div>
             <div className="flex flex-col gap-2.5 p-1">

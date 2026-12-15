@@ -39,3 +39,32 @@ export function directionsUrl(pharmacy: Pick<Pharmacy, "name" | "address" | "loc
     const destination = lat && lng ? `${lat},${lng}` : `${pharmacy.name} ${pharmacy.address}`;
     return `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(destination)}`;
 }
+
+export interface DutyStatus {
+    open: boolean;
+    /** "kapanış yarın 08:30", "başlangıç 19:00", "nöbet bitti"; suffix-free so it reads right for any time */
+    text: string;
+}
+
+/** Where the duty shift stands right now, in Istanbul time; null without both ends. */
+export function dutyStatus(pharmacy: Pick<Pharmacy, "dutyStart" | "dutyEnd">, now: Date = new Date()): DutyStatus | null {
+    if (!pharmacy.dutyStart || !pharmacy.dutyEnd) return null;
+    const today = istanbulParts(now.toISOString()).day;
+    const when = (iso: string) => {
+        const p = istanbulParts(iso);
+        return p.day === today ? p.time : `${p.day > today ? "yarın" : "dün"} ${p.time}`;
+    };
+    const t = now.getTime();
+    if (t < new Date(pharmacy.dutyStart).getTime()) return { open: false, text: `başlangıç ${when(pharmacy.dutyStart)}` };
+    if (t < new Date(pharmacy.dutyEnd).getTime()) return { open: true, text: `kapanış ${when(pharmacy.dutyEnd)}` };
+    return { open: false, text: "nöbet bitti" };
+}
+
+/** Turkish locative of a place name: "Karşıyaka'da", "Kadıköy'de", "Konak'ta", "Üsküdar'da". */
+export function locative(name: string): string {
+    const lower = name.toLocaleLowerCase("tr-TR");
+    const vowels = lower.match(/[aeıioöuü]/g);
+    const back = !vowels || "aıou".includes(vowels[vowels.length - 1]);
+    const hard = /[fsthşçkp]$/.test(lower);
+    return `${name}'${hard ? "t" : "d"}${back ? "a" : "e"}`;
+}
