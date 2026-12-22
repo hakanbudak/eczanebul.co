@@ -7,6 +7,7 @@ import { fetchOnDutyPharmacies, fetchPharmacy } from "@/services/pharmacyService
 import { parsePharmacyId, pharmacySlug, generateCanonicalUrl, OG_IMAGE } from "@/utils/seoHelpers";
 import { BreadcrumbJsonLd } from "@/components/seo/BreadcrumbJsonLd";
 import PharmacyDetailView from "@/components/pharmacy/PharmacyDetailView";
+import { dutyHoursSchema } from "@/utils/pharmacyFormat";
 
 interface PharmacyPageProps {
     params: Promise<{ city: string; district: string; pharmacy: string }>;
@@ -128,7 +129,7 @@ export default async function PharmacyPage({ params }: PharmacyPageProps) {
             "addressCountry": "TR",
         },
         "telephone": pharmacy.phone || undefined,
-        "openingHours": "Mo-Su 00:00-23:59",
+        ...dutyHoursSchema(pharmacy),
         ...(pharmacy.location.lat && pharmacy.location.lng ? {
             "geo": {
                 "@type": "GeoCoordinates",

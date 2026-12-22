@@ -5,6 +5,9 @@ import type { EzbDutyItem, EzbDutyResponse, EzbPharmacyDetail, Pharmacy } from "
 /** How long the server keeps one province's API response (seconds). */
 export const DUTY_CACHE_SECONDS = 1800;
 
+/** Cache tag of every API response; /api/revalidate purges it when the roster changes. */
+export const DUTY_TAG = "duty";
+
 // The site's district slugs that differ from the API's (the site's own URLs stay as they are).
 const DISTRICT_ALIASES: Record<string, string> = {
     "samsun/19mayis": "19-mayis",
@@ -38,7 +41,7 @@ async function getJson<T>(path: string, params: Record<string, string | number>)
     for (const [key, value] of Object.entries(params)) url.searchParams.set(key, String(value));
     const response = await fetch(url, {
         headers: { Accept: "application/json", Authorization: `Bearer ${process.env.EZB_API_TOKEN ?? ""}` },
-        next: { revalidate: DUTY_CACHE_SECONDS },
+        next: { revalidate: DUTY_CACHE_SECONDS, tags: [DUTY_TAG] },
         signal: AbortSignal.timeout(15000),
     });
     if (!response.ok) throw new Error(`eczanebul API ${response.status} for ${path}`);
@@ -79,6 +82,7 @@ function mapItem(item: Omit<EzbDutyItem, "duty"> & { duty: EzbDutyItem["duty"] |
         dutyNote: item.duty?.note ?? null,
         dutyStart: item.duty?.starts_at ?? null,
         dutyEnd: item.duty?.ends_at ?? null,
+        districtSlug: item.district?.slug ?? null,
     };
 }
 
