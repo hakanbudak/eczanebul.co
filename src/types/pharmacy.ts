@@ -18,7 +18,7 @@ export interface Pharmacy {
     /** ISO 8601 with offset, from the API's duty.starts_at / ends_at */
     dutyStart?: string | null;
     dutyEnd?: string | null;
-    /** set by fetchPharmacy: the district the pharmacy belongs to */
+    /** the API's slug of the district the pharmacy belongs to */
     districtSlug?: string | null;
 }
 

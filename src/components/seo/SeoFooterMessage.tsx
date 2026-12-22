@@ -8,6 +8,8 @@ interface SeoFooterMessageProps {
     pharmacyCount?: number;
     selectedCitySlug?: string;
     selectedDistrictSlug?: string;
+    /** today's date in Istanbul, shown under the heading */
+    dateLabel?: string;
 }
 
 export default function SeoFooterMessage({
@@ -15,7 +17,8 @@ export default function SeoFooterMessage({
     districtName,
     pharmacyCount,
     selectedCitySlug,
-    selectedDistrictSlug
+    selectedDistrictSlug,
+    dateLabel
 }: SeoFooterMessageProps) {
     const displayCity = cityName || "Türkiye";
     const displayTitle = districtName
@@ -26,9 +29,14 @@ export default function SeoFooterMessage({
         <div className="w-full bg-dark-950 border-t border-dark-800 text-dark-300 py-10 px-4 mt-0 shrink-0 max-h-[75vh] md:max-h-[80vh] overflow-y-auto">
             <div className="max-w-4xl mx-auto space-y-8 text-sm leading-relaxed">
                 <header>
-                    <h1 className="text-xl md:text-3xl font-black text-dark-100 mb-6 tracking-tight">
+                    <h1 className={`text-xl md:text-3xl font-black text-dark-100 tracking-tight ${dateLabel ? "mb-2" : "mb-6"}`}>
                         {displayTitle}
                     </h1>
+                    {dateLabel && (
+                        <p className="mb-6 text-sm font-semibold text-primary-400">
+                            {dateLabel} tarihli nöbetçi eczane listesi{pharmacyCount ? `: ${pharmacyCount} eczane nöbetçi` : ""}.
+                        </p>
+                    )}
                 </header>
 
                 <section className="space-y-4">

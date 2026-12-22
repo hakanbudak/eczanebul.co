@@ -1,0 +1,7 @@
+{
+  "crons": [
+    { "path": "/api/revalidate", "schedule": "5 21 * * *" },
+    { "path": "/api/revalidate", "schedule": "40 5 * * *" },
+    { "path": "/api/revalidate", "schedule": "10 16 * * *" }
+  ]
+}

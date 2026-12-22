@@ -8,6 +8,8 @@ import type { City, Pharmacy } from "@/types/pharmacy";
 import { generateCanonicalUrl, OG_IMAGE } from "@/utils/seoHelpers";
 import { PharmacySchema } from "@/components/seo/PharmacySchema";
 import { BreadcrumbJsonLd } from "@/components/seo/BreadcrumbJsonLd";
+import { locative } from "@/utils/pharmacyFormat";
+import { clip, istanbulDateLabels, nameSample } from "@/utils/dutyDate";
 import { FaqJsonLd, buildDistrictFaqs } from "@/components/seo/FaqJsonLd";
 import { DistrictLinksGrid } from "@/components/seo/DistrictLinksGrid";
 import SeoFooterMessage from "@/components/seo/SeoFooterMessage";
@@ -40,12 +42,13 @@ export async function generateMetadata({ params }: DistrictPageProps): Promise<M
     const count = pharmacies.length;
     const canonicalUrl = generateCanonicalUrl(`${city.slug}/${district.slug}/nobetci`);
 
+    const date = istanbulDateLabels();
     const description = count > 0
-        ? `${city.name} ${district.name}'da bugün ${count} nöbetçi eczane var. Harita üzerinde konumlar, adres, telefon ve yol tarifi.`
-        : `Bugün ${city.name} ${district.name} ilçesindeki nöbetçi eczaneler. Harita konumları, adres ve telefon numaraları.`;
+        ? clip(`${locative(district.name)} (${city.name}) bugün (${date.full}) ${count} nöbetçi eczane var: ${nameSample(pharmacies.map((p) => p.name))}. Adres, telefon ve yol tarifi.`)
+        : `${city.name} ${district.name} ilçesinde bugün (${date.full}) nöbetçi eczaneler. Harita konumları, adres ve telefon numaraları.`;
 
     return {
-        title: `${district.name} Nöbetçi Eczaneleri — ${city.name} Bugün Açık Eczaneler | Nöbetçi Eczane`,
+        title: `${district.name} Nöbetçi Eczaneleri — ${date.short} | ${city.name}`,
         description,
         keywords: [
             `nöbetçi eczane ${district.name.toLowerCase()}`,
@@ -101,6 +104,7 @@ export default async function DistrictPage({ params }: DistrictPageProps) {
                 selectedCitySlug={citySlug}
                 selectedDistrictSlug={districtSlug}
                 pharmacyCount={pharmacies.length}
+                dateLabel={istanbulDateLabels().full}
             />
             <DistrictLinksGrid
                 citySlug={citySlug}

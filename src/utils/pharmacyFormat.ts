@@ -68,3 +68,22 @@ export function locative(name: string): string {
     const hard = /[fsthşçkp]$/.test(lower);
     return `${name}'${hard ? "t" : "d"}${back ? "a" : "e"}`;
 }
+
+/**
+ * The duty shift as schema.org opening hours for the days it covers; empty without both ends.
+ * (A duty pharmacy is not open around the clock all week, so nothing wider is claimed.)
+ */
+export function dutyHoursSchema(pharmacy: Pick<Pharmacy, "dutyStart" | "dutyEnd">): Record<string, unknown> {
+    if (!pharmacy.dutyStart || !pharmacy.dutyEnd) return {};
+    const start = istanbulParts(pharmacy.dutyStart);
+    const end = istanbulParts(pharmacy.dutyEnd);
+    return {
+        specialOpeningHoursSpecification: {
+            "@type": "OpeningHoursSpecification",
+            validFrom: start.day,
+            validThrough: end.day,
+            opens: start.time,
+            closes: end.time,
+        },
+    };
+}

@@ -658,13 +658,17 @@ export default function HomeView({
                 </div>
 
                 <div className={`transition-all duration-500 ease-in-out overflow-hidden ${isSeoVisible ? "max-h-[2000px] opacity-100" : "max-h-0 opacity-0"}`}>
-                    <SeoFooterMessage
-                        cityName={displayCityName}
-                        districtName={selectedDistrictName || initialDistrictName || selectedDistrictSlug}
-                        pharmacyCount={pharmacies.length}
-                        selectedCitySlug={selectedCitySlug}
-                        selectedDistrictSlug={selectedDistrictSlug}
-                    />
+                    {/* mounted only when opened: the page renders its own copy below, and a hidden
+                        second one would repeat the H1 and the whole text in the HTML */}
+                    {isSeoVisible && (
+                        <SeoFooterMessage
+                            cityName={displayCityName}
+                            districtName={selectedDistrictName || initialDistrictName || selectedDistrictSlug}
+                            pharmacyCount={pharmacies.length}
+                            selectedCitySlug={selectedCitySlug}
+                            selectedDistrictSlug={selectedDistrictSlug}
+                        />
+                    )}
                 </div>
             </div>
         </div>

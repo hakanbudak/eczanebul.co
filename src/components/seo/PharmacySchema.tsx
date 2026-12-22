@@ -1,4 +1,5 @@
 import type { Pharmacy } from "@/types/pharmacy";
+import { dutyHoursSchema } from "@/utils/pharmacyFormat";
 
 interface PharmacySchemaProps {
     pharmacies: Pharmacy[];
@@ -30,8 +31,8 @@ export function PharmacySchema({ pharmacies, cityName, districtName }: PharmacyS
                     "addressRegion": cityName,
                     "addressCountry": "TR"
                 },
-                "telephone": pharmacy.phone || "",
-                "openingHours": "Mo-Su 00:00-23:59", // Nöbetçi eczaneler 24 saat açıktır
+                ...(pharmacy.phone ? { "telephone": pharmacy.phone } : {}),
+                ...dutyHoursSchema(pharmacy),
                 ...(pharmacy.location.lat && pharmacy.location.lng ? {
                     "geo": {
                         "@type": "GeoCoordinates",

@@ -12,6 +12,9 @@ import { FaqJsonLd, buildCityFaqs } from "@/components/seo/FaqJsonLd";
 import { DistrictLinksGrid } from "@/components/seo/DistrictLinksGrid";
 import SeoFooterMessage from "@/components/seo/SeoFooterMessage";
 import type { City } from "@/types/pharmacy";
+import { DutyByDistrict } from "@/components/seo/DutyByDistrict";
+import { locative } from "@/utils/pharmacyFormat";
+import { clip, istanbulDateLabels, nameSample } from "@/utils/dutyDate";
 
 interface CityPageProps {
     params: Promise<{ city: string }>;
@@ -38,20 +41,17 @@ export async function generateMetadata({ params }: CityPageProps): Promise<Metad
 
     const canonicalUrl = generateCanonicalUrl(`${city.slug}/nobetci`);
 
-    // Büyük şehirlerde sayı göstermiyoruz (sadece 1. sayfa çekildi, toplam yanıltıcı olur)
-    let description: string;
-    if (LARGE_CITY_SLUGS.has(city.slug)) {
-        description = `Bugün ${city.name}'da nöbetçi eczaneler. İlçe seçerek size en yakın açık eczaneyi harita üzerinde bulun, yol tarifi alın.`;
-    } else {
-        const pharmacies = await getPharmacies(city.slug);
-        const count = pharmacies.length;
-        description = count > 0
-            ? `${city.name}'da bugün ${count} nöbetçi eczane var. Harita üzerinde konumlar, adres, telefon ve yol tarifi.`
-            : `Bugün ${city.name} ilindeki nöbetçi eczaneler. Harita konumları, adres, telefon ve yol tarifi.`;
-    }
+    const date = istanbulDateLabels();
+    const pharmacies = await getPharmacies(city.slug);
+    const count = pharmacies.length;
+    const description = count === 0
+        ? `${locative(city.name)} bugün (${date.full}) nöbetçi eczaneler. Harita konumları, adres, telefon ve yol tarifi.`
+        : LARGE_CITY_SLUGS.has(city.slug)
+            ? `${locative(city.name)} bugün (${date.full}) ${count} nöbetçi eczane var. İlçe ilçe liste, adres, telefon, nöbet saati ve yol tarifi.`
+            : clip(`${locative(city.name)} bugün (${date.full}) ${count} nöbetçi eczane var: ${nameSample(pharmacies.map((p) => p.name))}. Adres, telefon ve yol tarifi.`);
 
     return {
-        title: `${city.name} Nöbetçi Eczaneleri — Bugün Açık Eczaneler | Nöbetçi Eczane`,
+        title: `${city.name} Nöbetçi Eczaneleri — ${date.short} | eczanebul.co`,
         description,
         keywords: [
             `nöbetçi eczane ${city.name.toLowerCase()}`,
@@ -87,6 +87,7 @@ export default async function CityPage({ params }: CityPageProps) {
     const initialPharmacies = LARGE_CITY_SLUGS.has(citySlug) ? [] : seoPharmacies;
 
     const cityData = cities.find((c) => c.slug === citySlug) as City;
+    const date = istanbulDateLabels();
 
     return (
         <>
@@ -102,7 +103,17 @@ export default async function CityPage({ params }: CityPageProps) {
                 cityName={city.name}
                 selectedCitySlug={citySlug}
                 pharmacyCount={seoPharmacies.length}
+                dateLabel={date.full}
             />
+            {LARGE_CITY_SLUGS.has(citySlug) && (
+                <DutyByDistrict
+                    citySlug={citySlug}
+                    cityName={city.name}
+                    districts={cityData.districts}
+                    pharmacies={seoPharmacies}
+                    dateLabel={date.full}
+                />
+            )}
             <DistrictLinksGrid
                 citySlug={citySlug}
                 cityName={city.name}
