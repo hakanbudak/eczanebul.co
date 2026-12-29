@@ -29,7 +29,7 @@ export interface EzbDutyItem {
     name: string;
     province: { plate: number; name: string };
     district: { slug: string; name: string } | null;
-    address: string;
+    address: string | null;
     directions: string | null;
     phone: string | null;
     lat: number | null;
