@@ -49,7 +49,7 @@ async function getJson<T>(path: string, params: Record<string, string | number>)
 }
 
 function googleMapsUrl(item: Pick<EzbDutyItem, "name" | "address" | "lat" | "lng">): string {
-    const query = item.lat !== null && item.lng !== null ? `${item.lat},${item.lng}` : `${item.name} ${item.address}`;
+    const query = item.lat !== null && item.lng !== null ? `${item.lat},${item.lng}` : `${item.name} ${item.address ?? ""}`.trim();
     return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`;
 }
 
@@ -70,7 +70,7 @@ function mapItem(item: Omit<EzbDutyItem, "duty"> & { duty: EzbDutyItem["duty"] |
         id: item.pharmacy_id,
         name: displayName(item.name),
         district: item.district?.name || "",
-        address: item.address,
+        address: item.address ?? "",
         phone: item.phone || "",
         phone2: null,
         location: {
